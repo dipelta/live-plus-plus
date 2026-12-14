@@ -56,7 +56,7 @@ onUnmounted(() => {
 .app-shell {
   display: flex;
   height: 100%;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-sidebar);
   border-radius: var(--window-radius);
   overflow: hidden;
   background: var(--color-surface-2);
