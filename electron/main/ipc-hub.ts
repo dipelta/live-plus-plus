@@ -1,0 +1,61 @@
+import { ipcMain, app } from 'electron';
+import log from 'electron-log';
+import { IPC, type AppInfo } from '../../src/ipc/contract';
+import type { ConfigKey, ConfigSchema } from '../../src/config/keys';
+import { configStore } from '../services/store';
+import { checkForUpdates } from '../services/updater';
+import { WindowManager } from './window';
+
+/** 类型化 IPC 分发：所有通道在此集中注册 */
+export function registerIpcHandlers(): void {
+  // —— 窗口控制 ——
+  ipcMain.handle(IPC.WIN_MINIMIZE, () => {
+    WindowManager.getMainWindow()?.minimize();
+  });
+
+  ipcMain.handle(IPC.WIN_TOGGLE_MAXIMIZE, () => {
+    const win = WindowManager.getMainWindow();
+    if (!win) return false;
+    if (win.isMaximized()) {
+      win.unmaximize();
+    } else {
+      win.maximize();
+    }
+    return win.isMaximized();
+  });
+
+  ipcMain.handle(IPC.WIN_CLOSE, () => {
+    WindowManager.getMainWindow()?.close();
+  });
+
+  ipcMain.handle(IPC.WIN_IS_MAXIMIZED, () => {
+    return WindowManager.getMainWindow()?.isMaximized() ?? false;
+  });
+
+  // —— 配置 ——
+  ipcMain.handle(IPC.CONFIG_GET, (_e, key: ConfigKey) => {
+    return configStore.get(key);
+  });
+
+  ipcMain.handle(IPC.CONFIG_SET, (_e, key: ConfigKey, value: ConfigSchema[ConfigKey]) => {
+    configStore.set(key, value);
+    log.debug('config set', key);
+  });
+
+  ipcMain.handle(IPC.CONFIG_GET_ALL, () => {
+    return configStore.store;
+  });
+
+  // —— 应用信息 ——
+  ipcMain.handle(IPC.APP_INFO, (): AppInfo => ({
+    name: app.getName(),
+    version: app.getVersion(),
+    platform: process.platform,
+    arch: process.arch,
+  }));
+
+  // —— 更新 ——
+  ipcMain.handle(IPC.UPDATER_CHECK, () => {
+    return checkForUpdates();
+  });
+}

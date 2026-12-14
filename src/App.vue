@@ -1,76 +1,48 @@
-<template>
-  <v-app id="vapp">
-    <router-view id="route-view"></router-view>
-    <v-snackbar id="alert-msg" v-model="showMsg" multi-line min-height="0"
-                location="top" :timeout="1500" :color="msgColor"
-                style="top: 200px;position: fixed;">
-        <p style="word-wrap: break-word;">{{ msgContent }}</p>
-    </v-snackbar>
-  </v-app>
-</template>
-<script lang="ts">
-import {defineComponent} from 'vue'
-import {ipcRenderer} from "electron";
+<script setup lang="ts">
+import { onMounted } from 'vue';
+import SideNav from '@/components/layout/SideNav.vue';
+import SystemBar from '@/components/layout/SystemBar.vue';
+import { useConfigStore } from '@/stores/config';
+import { useThemeStore } from '@/stores/theme';
 
-export default defineComponent({
-  name: 'App',
-  components: {},
-  methods: {},
-  mounted() {
-    console.log(window.location.href)
-  },
-  created() {
-    const self = this
+const config = useConfigStore();
+const theme = useThemeStore();
 
-    // 监听消息弹窗的事件
-    ipcRenderer.on('alert-msg', function (event, args) {
-      switch (args[0]) {
-        case 'success':
-          self.msgColor = 'green-lighten-1'
-          break;
-        case 'warning':
-          self.msgColor = 'yellow-darken-1'
-          break;
-        case 'error':
-          self.msgColor = 'deep-orange-accent-2'
-          break;
-        case 'brown':
-          self.msgColor = 'brown-darken-1'
-          break;
-        default:
-          self.msgColor = 'light-blue-lighten-3'
-          break;
-      }
-      self.msgContent = args[1];
-      self.showMsg = true
-    })
-  },
-  data() {
-    return {
-      showMsg: false,
-      msgContent: "",
-      msgColor: "deep-orange-accent-2"
-    }
-  },
-})
+onMounted(() => {
+  void config.load();
+  void theme;
+});
 </script>
-<style>
-#vapp {
-  margin: 0;
-  padding: 0;
-  width: 100%;
+
+<template>
+  <div class="app-shell">
+    <SideNav />
+    <div class="app-main">
+      <SystemBar />
+      <main class="app-content">
+        <router-view />
+      </main>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.app-shell {
+  display: flex;
   height: 100%;
-  border-radius: 5px;
-  background: #fff0;
 }
 
-#route-view {
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  height: 100%;
-  max-width: 100%;
-  max-height: 100%;
-  border-radius: 5px;
+.app-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--color-surface-2);
 }
 </style>

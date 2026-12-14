@@ -1,0 +1,31 @@
+appId: com.dipelta.liveplusplus
+productName: Live++
+copyright: Copyright © 2026 dipelta
+directories:
+  buildResources: build
+  output: build_electron
+files:
+  - dist/**/*
+  - dist-electron/**/*
+asar: true
+npmRebuild: false
+
+win:
+  target:
+    - nsis
+  icon: build/win/icon.ico
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+
+mac:
+  target:
+    - dmg
+  icon: build/mac/icon.icns
+  category: public.app-category.entertainment
+
+linux:
+  target:
+    - AppImage
+  icon: build/linux
+  category: AudioVideo

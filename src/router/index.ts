@@ -1,16 +1,20 @@
-import * as VueRouter from 'vue-router'
-import Home from '../views/Home.vue'
-import Video from '../views/Video.vue'
+import { createRouter, createWebHashHistory } from 'vue-router';
 
-const routes = [
-  {path: '/', component: Home},
-  {path: '/home', component: Home},
-  {path: '/video', component: Video},
-]
+/** 一级路由 = 侧栏菜单；/watch 为播放页（FR-05） */
+const router = createRouter({
+  history: createWebHashHistory(),
+  routes: [
+    { path: '/', name: 'home', component: () => import('@/views/HomeView.vue') },
+    { path: '/search', name: 'search', component: () => import('@/views/SearchView.vue') },
+    { path: '/rank', name: 'rank', component: () => import('@/views/RankView.vue') },
+    {
+      path: '/watch/:platform?/:roomId?',
+      name: 'watch',
+      component: () => import('@/views/WatchView.vue'),
+    },
+    { path: '/settings', name: 'settings', component: () => import('@/views/SettingsView.vue') },
+    { path: '/:pathMatch(.*)*', redirect: '/' },
+  ],
+});
 
-const router = VueRouter.createRouter({
-  history: VueRouter.createWebHashHistory(import.meta.env.VITE_BASE_PATH as string),
-  routes,
-})
-
-export default router
+export default router;
