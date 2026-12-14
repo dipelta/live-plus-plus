@@ -119,9 +119,8 @@ export class WindowManager {
       minHeight: 500,
       show: false,
       frame: false,
-      transparent: true,
-      hasShadow: false,
-      backgroundColor: '#00000000',
+      transparent: false,
+      backgroundColor: '#F5F5F5',
       title: room.title,
       titleBarStyle: 'hidden',
       roundedCorners: true,
@@ -175,9 +174,10 @@ export class WindowManager {
       minHeight: WINDOW.MIN_HEIGHT,
       show: false,
       frame: false,
-      transparent: true, // CSS 16px 圆角（内容裁切）；无外阴影/留边，保留原生边缘缩放
-      hasShadow: false,
-      backgroundColor: '#00000000',
+      // 不透明窗 + 原生外阴影：透明窗拖动时边框闪烁（重绘伪影）且阴影留边会破坏缩放热区；
+      // 原生阴影位于窗口外，不影响窗口尺寸/边缘缩放；圆角由系统提供（Win11/macOS）
+      transparent: false,
+      backgroundColor: '#F5F5F5',
       titleBarStyle: 'hidden',
       roundedCorners: true,
       trafficLightPosition: isMac ? { x: 15, y: 15 } : undefined,

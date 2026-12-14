@@ -9,8 +9,14 @@ const player = usePlayerStore();
 
 const isPlayerWindow = computed(() => route.query.window === 'player');
 const playerTitle = computed(() => String(route.query.title ?? ''));
-/** 播放页（03 稿）：抽屉按钮（平台内容面板）+ 主播多标签；独立播放窗同样支持双栏 */
+/**
+ * 播放页系统栏内容随形态切换（02/03 稿）：
+ * - 双栏（平台内容展开）→ 平台 Tab（斗鱼/哔哩哔哩/虎牙）
+ * - 满窗播放（平台内容收起）→ 主播多标签
+ * 独立播放窗：抽屉按钮 + 居中主播 · 房间名（05 稿）
+ */
 const isWatch = computed(() => route.name === 'watch');
+const showRoomTabs = computed(() => isWatch.value && !player.contentPanelVisible);
 
 const platforms = ['斗鱼', '哔哩哔哩', '虎牙'] as const;
 const activePlatform = ref<(typeof platforms)[number]>('斗鱼');
@@ -109,7 +115,7 @@ function onDblClick(e: MouseEvent): void {
       </button>
     </template>
 
-    <!-- 播放页：抽屉按钮 + 主播多标签（03 稿） -->
+    <!-- 播放页：抽屉按钮 + 内容随形态切换（双栏=平台 Tab / 满窗=主播多标签） -->
     <template v-else-if="isWatch">
       <button
         class="drawer"
@@ -124,7 +130,7 @@ function onDblClick(e: MouseEvent): void {
         </svg>
       </button>
 
-      <div class="tabs room-tabs">
+      <div v-if="showRoomTabs" class="tabs room-tabs">
         <button
           v-for="tab in player.tabs"
           :key="tab.roomId"
@@ -135,6 +141,18 @@ function onDblClick(e: MouseEvent): void {
         >
           <span class="tab-title">{{ tab.title }}</span>
           <span class="tab-close" @click.stop="player.closeTab(tab)">×</span>
+        </button>
+      </div>
+      <div v-else class="tabs">
+        <button
+          v-for="p in platforms"
+          :key="p"
+          class="tab"
+          :class="{ active: activePlatform === p }"
+          data-nodrag
+          @click="activePlatform = p"
+        >
+          {{ p }}
         </button>
       </div>
     </template>

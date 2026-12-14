@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import SideIcon from '@/components/icons/SideIcon.vue';
+import { usePlayerStore } from '@/stores/player';
 import logoUrl from '@/assets/logo.png';
 
 const route = useRoute();
+const player = usePlayerStore();
 
 /** 上部菜单 + 刷新任务指示 + 底部设置（FR-01-2） */
 const menus = [
@@ -11,6 +14,11 @@ const menus = [
   { name: 'search', label: '搜索', icon: 'search', to: '/search' },
   { name: 'rank', label: '排行', icon: 'rank', to: '/rank' },
 ] as const;
+
+/** 播放页（/watch）保持进入前的来源菜单高亮 */
+const activeName = computed(() =>
+  route.name === 'watch' ? player.sourceMenu : String(route.name ?? ''),
+);
 </script>
 
 <template>
@@ -22,7 +30,7 @@ const menus = [
       :key="item.name"
       :to="item.to"
       class="nav-item"
-      :class="{ active: route.name === item.name }"
+      :class="{ active: activeName === item.name }"
     >
       <SideIcon :name="item.icon" />
       <span>{{ item.label }}</span>
@@ -37,7 +45,7 @@ const menus = [
     <router-link
       :to="{ name: 'settings' }"
       class="nav-item"
-      :class="{ active: route.name === 'settings' }"
+      :class="{ active: activeName === 'settings' }"
     >
       <SideIcon name="settings" />
       <span>设置</span>

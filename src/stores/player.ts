@@ -21,6 +21,8 @@ export const usePlayerStore = defineStore('player', () => {
   const current = ref<PlayingRoom | null>(null);
   /** 播放页「平台内容」面板（02/03 形态切换：列表+播放 ⇄ 满窗播放） */
   const contentPanelVisible = ref(false);
+  /** 进入播放页的来源菜单（侧栏高亮在 /watch 下保持） */
+  const sourceMenu = ref<string>('home');
 
   const currentIndex = computed(() =>
     tabs.value.findIndex((t) => t.roomId === current.value?.roomId),
@@ -36,6 +38,11 @@ export const usePlayerStore = defineStore('player', () => {
 
   async function openRoom(room: Room): Promise<void> {
     const config = useConfigStore();
+    // 记录来源菜单（从播放页内切换房间不覆盖）
+    const from = router.currentRoute.value.name;
+    if (from !== 'watch') {
+      sourceMenu.value = String(from ?? 'home');
+    }
     const target: PlayingRoom = {
       platform: room.platform,
       roomId: room.roomId,
@@ -90,6 +97,7 @@ export const usePlayerStore = defineStore('player', () => {
     current,
     currentIndex,
     contentPanelVisible,
+    sourceMenu,
     openRoom,
     activateTab,
     closeTab,
