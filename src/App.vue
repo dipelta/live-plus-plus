@@ -61,13 +61,11 @@ onUnmounted(() => {
   border-radius: var(--window-radius);
   overflow: hidden;
   background: var(--color-surface-2);
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.32);
 }
 
-/* 最大化：窗口铺满工作区，去留边/圆角/投影 */
+/* 最大化：圆角归零铺满工作区 */
 .app-shell.maximized {
   border-radius: 0;
-  box-shadow: none;
 }
 
 .app-main {

@@ -22,7 +22,6 @@
   --size-systembar: 52px;
   --space-page: 15px;
   --radius-card: 10px;
-  --window-margin: 16px;
   --window-radius: 16px;
 
   /* 字体 */
@@ -43,19 +42,14 @@ body,
   overflow: hidden;
 }
 
-/* 透明窗：窗口外壳 = 留边 + 16px 圆角 + 投影（与 UI 设计稿一致） */
+/* 透明窗：内容即窗口（16px 圆角由外壳裁切），无外阴影/装饰留边 */
 body {
   background: transparent;
 }
 
 #app {
-  padding: var(--window-margin);
+  height: 100%;
   box-sizing: border-box;
-}
-
-/* 最大化：去掉装饰留边，窗口铺满工作区 */
-html.maximized #app {
-  padding: 0;
 }
 
 body {

@@ -11,11 +11,7 @@ export const WINDOW = {
   MIN_WIDTH: 1024,
   MIN_HEIGHT: 600,
   CLAMP_RATIO: 0.9,
-  /**
-   * 窗口装饰边距（透明窗 + CSS 16px 圆角 + 阴影留边）：
-   * OS 窗口 = 内容 + 2×MARGIN；可见窗口即设计稿 1024×600（radius 16 + 投影）
-   */
-  MARGIN: 16,
+  /** 可见圆角（渲染层裁切；窗口无外阴影/装饰留边，避免遮挡原生缩放热区） */
   RADIUS: 16,
 } as const;
 

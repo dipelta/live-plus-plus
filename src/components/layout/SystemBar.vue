@@ -45,17 +45,19 @@ function startDrag(e: PointerEvent): void {
   if (e.button !== 0 || isInteractive(e.target)) return;
   dragging = true;
   barEl.value?.setPointerCapture(e.pointerId);
+  void liveApi.win.dragBegin(e.screenX, e.screenY);
 }
 
 function onMove(e: PointerEvent): void {
   if (!dragging) return;
-  void liveApi.win.moveBy(e.movementX, e.movementY);
+  void liveApi.win.dragMove(e.screenX, e.screenY);
 }
 
 function endDrag(e: PointerEvent): void {
   if (!dragging) return;
   dragging = false;
   barEl.value?.releasePointerCapture(e.pointerId);
+  void liveApi.win.dragEnd();
 }
 
 function onDblClick(e: MouseEvent): void {

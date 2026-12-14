@@ -9,7 +9,11 @@ const liveApi: LiveApi = {
     toggleMaximize: () => ipcRenderer.invoke(IPC.WIN_TOGGLE_MAXIMIZE),
     close: () => ipcRenderer.invoke(IPC.WIN_CLOSE),
     isMaximized: () => ipcRenderer.invoke(IPC.WIN_IS_MAXIMIZED),
-    moveBy: (dx: number, dy: number) => ipcRenderer.invoke(IPC.WIN_MOVE_BY, dx, dy),
+    dragBegin: (screenX: number, screenY: number) =>
+      ipcRenderer.invoke(IPC.WIN_DRAG_BEGIN, screenX, screenY),
+    dragMove: (screenX: number, screenY: number) =>
+      ipcRenderer.invoke(IPC.WIN_DRAG_MOVE, screenX, screenY),
+    dragEnd: () => ipcRenderer.invoke(IPC.WIN_DRAG_END),
     onMaximizedChange: (cb) => {
       const handler = (_e: Electron.IpcRendererEvent, maximized: boolean) => cb(maximized);
       ipcRenderer.on('win:maximized-changed', handler);

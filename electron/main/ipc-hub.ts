@@ -26,9 +26,19 @@ export function registerIpcHandlers(): void {
     return WindowManager.isMaximized(WindowManager.getFocusedWindow());
   });
 
-  ipcMain.handle(IPC.WIN_MOVE_BY, (_e, dx: number, dy: number) => {
+  ipcMain.handle(IPC.WIN_DRAG_BEGIN, (_e, screenX: number, screenY: number) => {
     const win = WindowManager.getFocusedWindow();
-    if (win) WindowManager.moveBy(win, dx, dy);
+    if (win) WindowManager.beginDrag(win, screenX, screenY);
+  });
+
+  ipcMain.handle(IPC.WIN_DRAG_MOVE, (_e, screenX: number, screenY: number) => {
+    const win = WindowManager.getFocusedWindow();
+    if (win) WindowManager.dragTo(win, screenX, screenY);
+  });
+
+  ipcMain.handle(IPC.WIN_DRAG_END, () => {
+    const win = WindowManager.getFocusedWindow();
+    if (win) WindowManager.endDrag(win);
   });
 
   // —— 配置 ——

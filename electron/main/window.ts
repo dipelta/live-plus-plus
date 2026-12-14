@@ -16,6 +16,11 @@ export class WindowManager {
   private static playerWindows = new Map<string, BrowserWindow>();
   /** 自绘最大化状态（透明窗 BrowserWindow.maximize() 不可用，改 setBounds 实现） */
   private static maxState = new Map<number, { saved: Electron.Rectangle; maximized: boolean }>();
+  /** 拖拽锚点状态（绝对坐标拖动） */
+  private static dragState = new Map<
+    number,
+    { bounds0: Electron.Rectangle; sx0: number; sy0: number }
+  >();
 
   static getMainWindow(): BrowserWindow | null {
     return this.mainWindow;
@@ -48,15 +53,27 @@ export class WindowManager {
     return state.maximized;
   }
 
-  /** 系统栏手动拖拽（caption 区域在透明窗下双击最大化不可用，改由渲染层驱动） */
-  static moveBy(win: BrowserWindow, dx: number, dy: number): void {
-    if (dx === 0 && dy === 0) return;
+  /** 系统栏手动拖拽：绝对坐标定位（起始锚点 + 屏幕坐标差，天然幂等，杜绝增量累积漂移） */
+  static beginDrag(win: BrowserWindow, screenX: number, screenY: number): void {
     if (this.isMaximized(win)) {
       // 拖拽最大化窗口 → 还原（近似原生行为）
       this.toggleMaximize(win);
     }
-    const b = win.getBounds();
-    win.setBounds({ ...b, x: b.x + dx, y: b.y + dy });
+    this.dragState.set(win.id, { bounds0: win.getBounds(), sx0: screenX, sy0: screenY });
+  }
+
+  static dragTo(win: BrowserWindow, screenX: number, screenY: number): void {
+    const s = this.dragState.get(win.id);
+    if (!s) return;
+    win.setBounds({
+      ...s.bounds0,
+      x: s.bounds0.x + (screenX - s.sx0),
+      y: s.bounds0.y + (screenY - s.sy0),
+    });
+  }
+
+  static endDrag(win: BrowserWindow): void {
+    this.dragState.delete(win.id);
   }
 
   /** 同步最大化状态并通知渲染层（覆盖任务栏/系统快捷键等外部触发） */
@@ -94,13 +111,12 @@ export class WindowManager {
       return existing;
     }
 
-    const m = WINDOW.MARGIN;
     const isMac = process.platform === 'darwin';
     const win = new BrowserWindow({
-      width: WINDOW.DEFAULT_WIDTH + m * 2,
-      height: WINDOW.DEFAULT_HEIGHT + m * 2,
-      minWidth: 800 + m * 2,
-      minHeight: 500 + m * 2,
+      width: WINDOW.DEFAULT_WIDTH,
+      height: WINDOW.DEFAULT_HEIGHT,
+      minWidth: 800,
+      minHeight: 500,
       show: false,
       frame: false,
       transparent: true,
@@ -109,7 +125,7 @@ export class WindowManager {
       title: room.title,
       titleBarStyle: 'hidden',
       roundedCorners: true,
-      trafficLightPosition: isMac ? { x: m + 15, y: m + 15 } : undefined,
+      trafficLightPosition: isMac ? { x: 15, y: 15 } : undefined,
       webPreferences: {
         preload: path.join(__dirname, '../preload/index.js'),
         contextIsolation: true,
@@ -121,6 +137,7 @@ export class WindowManager {
     win.once('ready-to-show', () => win.show());
     win.on('closed', () => {
       this.maxState.delete(win.id);
+      this.dragState.delete(win.id);
       this.playerWindows.delete(key);
     });
     win.on('resize', () => this.syncMaximized(win));
@@ -149,22 +166,21 @@ export class WindowManager {
       return this.mainWindow;
     }
 
-    const m = WINDOW.MARGIN;
     const bounds = this.resolveInitialBounds();
     const isMac = process.platform === 'darwin';
 
     const win = new BrowserWindow({
       ...bounds,
-      minWidth: WINDOW.MIN_WIDTH + m * 2,
-      minHeight: WINDOW.MIN_HEIGHT + m * 2,
+      minWidth: WINDOW.MIN_WIDTH,
+      minHeight: WINDOW.MIN_HEIGHT,
       show: false,
       frame: false,
-      transparent: true, // CSS 圆角 16 + 留边阴影（原生 DWM 圆角为 8px 且透明窗不适用）
-      hasShadow: false, // 阴影由渲染层在留边内绘制
+      transparent: true, // CSS 16px 圆角（内容裁切）；无外阴影/留边，保留原生边缘缩放
+      hasShadow: false,
       backgroundColor: '#00000000',
       titleBarStyle: 'hidden',
       roundedCorners: true,
-      trafficLightPosition: isMac ? { x: m + 15, y: m + 15 } : undefined,
+      trafficLightPosition: isMac ? { x: 15, y: 15 } : undefined,
       webPreferences: {
         preload: path.join(__dirname, '../preload/index.js'),
         contextIsolation: true,
@@ -183,6 +199,7 @@ export class WindowManager {
     });
     win.on('closed', () => {
       this.maxState.delete(win.id);
+      this.dragState.delete(win.id);
       this.mainWindow = null;
     });
     win.on('resize', () => this.syncMaximized(win));
@@ -201,14 +218,13 @@ export class WindowManager {
     return win;
   }
 
-  /** 默认/最小 1024×600（内容区）+ 装饰边距；首启 clamp 至屏幕工作区 90%；恢复上次尺寸 */
+  /** 默认/最小 1024×600；首启 clamp 至屏幕工作区 90%；恢复上次尺寸 */
   private static resolveInitialBounds(): {
     x?: number;
     y?: number;
     width: number;
     height: number;
   } {
-    const m = WINDOW.MARGIN;
     const saved = windowStateStore.get('bounds');
     const workArea = screen.getPrimaryDisplay().workAreaSize;
 
@@ -217,12 +233,14 @@ export class WindowManager {
       height: Math.round(Math.min(h, workArea.height * WINDOW.CLAMP_RATIO)),
     });
 
-    const minW = WINDOW.MIN_WIDTH + m * 2;
-    const minH = WINDOW.MIN_HEIGHT + m * 2;
-    if (saved && saved.width >= minW && saved.height >= minH) {
+    if (
+      saved &&
+      saved.width >= WINDOW.MIN_WIDTH &&
+      saved.height >= WINDOW.MIN_HEIGHT
+    ) {
       return { x: saved.x, y: saved.y, ...clamp(saved.width, saved.height) };
     }
-    return clamp(WINDOW.DEFAULT_WIDTH + m * 2, WINDOW.DEFAULT_HEIGHT + m * 2);
+    return clamp(WINDOW.DEFAULT_WIDTH, WINDOW.DEFAULT_HEIGHT);
   }
 
   private static loadRenderer(win: BrowserWindow): void {

@@ -30,7 +30,9 @@ export const IPC = {
   WIN_TOGGLE_MAXIMIZE: 'win:toggle-maximize',
   WIN_CLOSE: 'win:close',
   WIN_IS_MAXIMIZED: 'win:is-maximized',
-  WIN_MOVE_BY: 'win:move-by',
+  WIN_DRAG_BEGIN: 'win:drag-begin',
+  WIN_DRAG_MOVE: 'win:drag-move',
+  WIN_DRAG_END: 'win:drag-end',
   PLAYER_OPEN_WINDOW: 'player:open-window',
   CONFIG_GET: 'config:get',
   CONFIG_SET: 'config:set',
@@ -48,8 +50,10 @@ export interface LiveApi {
     toggleMaximize(): Promise<boolean>;
     close(): Promise<void>;
     isMaximized(): Promise<boolean>;
-    /** 手动窗口拖拽（系统栏自绘；透明窗下 caption 双击最大化不可用） */
-    moveBy(dx: number, dy: number): Promise<void>;
+    /** 系统栏手动拖拽：绝对坐标锚点（透明窗下 caption 拖拽/双击不可用） */
+    dragBegin(screenX: number, screenY: number): Promise<void>;
+    dragMove(screenX: number, screenY: number): Promise<void>;
+    dragEnd(): Promise<void>;
     /** 最大化状态变化（含任务栏等外部触发） */
     onMaximizedChange(cb: (maximized: boolean) => void): () => void;
   };
