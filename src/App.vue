@@ -5,17 +5,15 @@ import SideNav from '@/components/layout/SideNav.vue';
 import SystemBar from '@/components/layout/SystemBar.vue';
 import { liveApi } from '@/ipc/client';
 import { useConfigStore } from '@/stores/config';
-import { usePlayerStore } from '@/stores/player';
 import { useThemeStore } from '@/stores/theme';
 
 const route = useRoute();
 const config = useConfigStore();
-const player = usePlayerStore();
 const theme = useThemeStore();
 
 /** 独立播放窗（?window=player）无侧栏，仅系统栏 + 播放器（05 设计稿） */
 const isPlayerWindow = computed(() => route.query.window === 'player');
-const showSideNav = computed(() => !isPlayerWindow.value && !player.sidebarCollapsed);
+const showSideNav = computed(() => !isPlayerWindow.value);
 
 /** 最大化：去装饰留边与圆角（整屏铺满） */
 const maximized = ref(false);

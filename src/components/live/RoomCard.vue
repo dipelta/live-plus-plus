@@ -89,7 +89,7 @@ const statusColor = computed(
 }
 
 .room-card:hover {
-  border-color: var(--color-accent);
+  background: var(--color-surface-2);
 }
 
 .status-strip {

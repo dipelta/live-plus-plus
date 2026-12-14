@@ -19,7 +19,8 @@ export interface PlayingRoom {
 export const usePlayerStore = defineStore('player', () => {
   const tabs = ref<PlayingRoom[]>([]);
   const current = ref<PlayingRoom | null>(null);
-  const sidebarCollapsed = ref(false);
+  /** 播放页「平台内容」面板（02/03 形态切换：列表+播放 ⇄ 满窗播放） */
+  const contentPanelVisible = ref(false);
 
   const currentIndex = computed(() =>
     tabs.value.findIndex((t) => t.roomId === current.value?.roomId),
@@ -76,8 +77,8 @@ export const usePlayerStore = defineStore('player', () => {
     }
   }
 
-  function toggleSidebar(): void {
-    sidebarCollapsed.value = !sidebarCollapsed.value;
+  function toggleContentPanel(): void {
+    contentPanelVisible.value = !contentPanelVisible.value;
   }
 
   function close(): void {
@@ -88,11 +89,11 @@ export const usePlayerStore = defineStore('player', () => {
     tabs,
     current,
     currentIndex,
-    sidebarCollapsed,
+    contentPanelVisible,
     openRoom,
     activateTab,
     closeTab,
-    toggleSidebar,
+    toggleContentPanel,
     close,
   };
 });

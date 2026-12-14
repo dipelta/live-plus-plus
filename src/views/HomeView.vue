@@ -80,12 +80,12 @@ function play(room: Room): void {
           {{ c }}
         </button>
         <div class="more">
-          <button class="chip" @click="moreOpen = !moreOpen">⋯</button>
-          <div v-if="moreOpen" class="popover">
+          <button class="chip" data-nodrag @click="moreOpen = !moreOpen">⋯</button>
+          <div v-if="moreOpen" class="category-pop">
             <button
               v-for="c in ALL_CATEGORIES"
               :key="c"
-              class="pop-item"
+              class="chip"
               :class="{ active: category === c }"
               @click="selectCategory(c)"
             >
@@ -148,12 +148,12 @@ function play(room: Room): void {
   top: 100%;
   left: 0;
   z-index: 10;
-  min-width: 120px;
+  width: 120px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-  padding: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  padding: 6px 4px;
 }
 
 .pop-item {
@@ -167,7 +167,7 @@ function play(room: Room): void {
   font-family: inherit;
   font-size: 13px;
   color: var(--color-text-1);
-  padding: 8px 10px;
+  padding: 7px 10px;
   border-radius: 6px;
   cursor: pointer;
 }
@@ -177,6 +177,7 @@ function play(room: Room): void {
 }
 
 .pop-item.active {
+  background: var(--color-accent-soft);
   color: var(--color-accent);
 }
 
@@ -192,18 +193,37 @@ function play(room: Room): void {
 .chip {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: 13px;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--color-text-1);
-  padding: 6px 12px;
+  padding: 5px 13px;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .chip.active {
-  background: var(--color-accent-soft);
   border-color: var(--color-accent);
   color: var(--color-accent);
+}
+
+/* 分区更多浮层（CategoryMenu/展开）：固定 224 宽、chips 换行、右对齐防溢出 */
+.category-pop {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 10;
+  width: 224px;
+  max-height: 240px;
+  overflow: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  padding: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 /* 响应式列：卡宽锚定 265~（03-响应式适配规范 断点 3/4/5/6 列） */

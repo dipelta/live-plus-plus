@@ -33,9 +33,13 @@ onUnmounted(() => {
   unsubscribe?.();
 });
 
-/* —— 窗口交互：手动拖拽 + 双击最大化（透明窗 caption 行为不可用） —— */
+/* —— 窗口交互：手动拖拽（位移阈值后才启拖，保证单击不误触）+ 双击最大化/还原 —— */
 const barEl = ref<HTMLElement | null>(null);
-let dragging = false;
+let pressing = false;
+let dragActive = false;
+let pressX = 0;
+let pressY = 0;
+const DRAG_THRESHOLD = 4;
 
 function isInteractive(target: EventTarget | null): boolean {
   return target instanceof Element && Boolean(target.closest('button, [data-nodrag]'));
@@ -43,23 +47,35 @@ function isInteractive(target: EventTarget | null): boolean {
 
 function startDrag(e: PointerEvent): void {
   if (e.button !== 0 || isInteractive(e.target)) return;
-  dragging = true;
+  pressing = true;
+  dragActive = false;
+  pressX = e.screenX;
+  pressY = e.screenY;
   barEl.value?.setPointerCapture(e.pointerId);
-  void liveApi.win.dragBegin(e.screenX, e.screenY);
 }
 
 function onMove(e: PointerEvent): void {
-  if (!dragging) return;
+  if (!pressing) return;
+  if (!dragActive) {
+    // 位移超过阈值才算拖拽：单击（含双击的第一击）不触发移动/还原
+    if (Math.abs(e.screenX - pressX) + Math.abs(e.screenY - pressY) < DRAG_THRESHOLD) return;
+    dragActive = true;
+    void liveApi.win.dragBegin(pressX, pressY);
+  }
   void liveApi.win.dragMove(e.screenX, e.screenY);
 }
 
 function endDrag(e: PointerEvent): void {
-  if (!dragging) return;
-  dragging = false;
+  if (!pressing) return;
+  pressing = false;
   barEl.value?.releasePointerCapture(e.pointerId);
-  void liveApi.win.dragEnd();
+  if (dragActive) {
+    dragActive = false;
+    void liveApi.win.dragEnd();
+  }
 }
 
+/** 双击系统栏 ⇄ 最大化/还原（单击不响应） */
 function onDblClick(e: MouseEvent): void {
   if (isInteractive(e.target)) return;
   void liveApi.win.toggleMaximize();
@@ -83,10 +99,10 @@ function onDblClick(e: MouseEvent): void {
     <template v-else-if="isEmbeddedWatch">
       <button
         class="drawer"
-        :class="{ active: !player.sidebarCollapsed }"
+        :class="{ active: player.contentPanelVisible }"
         data-nodrag
-        :aria-label="player.sidebarCollapsed ? '展开侧栏' : '收起侧栏'"
-        @click="player.toggleSidebar()"
+        :aria-label="player.contentPanelVisible ? '收起平台内容' : '展开平台内容'"
+        @click="player.toggleContentPanel()"
       >
         <svg width="16" height="16" viewBox="0 0 24 24">
           <rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2" />
