@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { liveApi } from '@/ipc/client';
 import { usePlayerStore } from '@/stores/player';
@@ -15,6 +15,23 @@ const isEmbeddedWatch = computed(() => route.name === 'watch' && !isPlayerWindow
 const platforms = ['斗鱼', '哔哩哔哩', '虎牙'] as const;
 const activePlatform = ref<(typeof platforms)[number]>('斗鱼');
 const isMac = navigator.platform.toLowerCase().includes('mac');
+
+/** 最大化状态：按钮图标随状态切换（□ ⇄ 还原双框） */
+const maximized = ref(false);
+let unsubscribe: (() => void) | undefined;
+
+onMounted(() => {
+  void liveApi.win.isMaximized().then((v) => {
+    maximized.value = v;
+  });
+  unsubscribe = liveApi.win.onMaximizedChange((v) => {
+    maximized.value = v;
+  });
+});
+
+onUnmounted(() => {
+  unsubscribe?.();
+});
 
 /* —— 窗口交互：手动拖拽 + 双击最大化（透明窗 caption 行为不可用） —— */
 const barEl = ref<HTMLElement | null>(null);
@@ -108,9 +125,19 @@ function onDblClick(e: MouseEvent): void {
       <button class="win-btn" data-nodrag aria-label="最小化" @click="liveApi.win.minimize()">
         <svg width="12" height="12" viewBox="0 0 12 12"><rect y="5.5" width="12" height="1" fill="currentColor" /></svg>
       </button>
-      <button class="win-btn" data-nodrag aria-label="最大化" @click="liveApi.win.toggleMaximize()">
-        <svg width="12" height="12" viewBox="0 0 12 12">
+      <button
+        class="win-btn"
+        data-nodrag
+        :aria-label="maximized ? '还原' : '最大化'"
+        @click="liveApi.win.toggleMaximize()"
+      >
+        <!-- 最大化：单框 □；最大化后：还原双框 -->
+        <svg v-if="!maximized" width="12" height="12" viewBox="0 0 12 12">
           <rect x="1" y="1" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1" />
+        </svg>
+        <svg v-else width="12" height="12" viewBox="0 0 12 12">
+          <rect x="3.5" y="1" width="7.5" height="7.5" fill="none" stroke="currentColor" stroke-width="1" />
+          <rect x="1" y="3.5" width="7.5" height="7.5" fill="#fff" stroke="currentColor" stroke-width="1" />
         </svg>
       </button>
       <button class="win-btn close" data-nodrag aria-label="关闭" @click="liveApi.win.close()">
