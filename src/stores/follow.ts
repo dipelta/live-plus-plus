@@ -1,25 +1,28 @@
 import { defineStore } from 'pinia';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { MOCK_ROOMS } from '@/mock/rooms';
 
-export interface FollowedAnchor {
-  platform: string;
-  roomId: string;
-  name: string;
-}
-
-/** 关注列表（FR-02 / 云同步 FR-14）：本地优先合并 */
+/** 关注列表（FR-02 / 云同步 FR-14）：mock 先行，本地优先合并 */
 export const useFollowStore = defineStore('follow', () => {
-  const list = ref<FollowedAnchor[]>([]);
+  const followedIds = ref<Set<string>>(
+    new Set(MOCK_ROOMS.filter((r) => r.followed).map((r) => r.roomId)),
+  );
 
-  function add(anchor: FollowedAnchor): void {
-    if (!list.value.some((a) => a.platform === anchor.platform && a.roomId === anchor.roomId)) {
-      list.value.push(anchor);
+  const count = computed(() => followedIds.value.size);
+
+  function isFollowed(roomId: string): boolean {
+    return followedIds.value.has(roomId);
+  }
+
+  function toggle(roomId: string): void {
+    const next = new Set(followedIds.value);
+    if (next.has(roomId)) {
+      next.delete(roomId);
+    } else {
+      next.add(roomId);
     }
+    followedIds.value = next;
   }
 
-  function remove(platform: string, roomId: string): void {
-    list.value = list.value.filter((a) => !(a.platform === platform && a.roomId === roomId));
-  }
-
-  return { list, add, remove };
+  return { followedIds, count, isFollowed, toggle };
 });

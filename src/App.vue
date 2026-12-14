@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { computed, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
 import SideNav from '@/components/layout/SideNav.vue';
 import SystemBar from '@/components/layout/SystemBar.vue';
 import { useConfigStore } from '@/stores/config';
 import { useThemeStore } from '@/stores/theme';
 
+const route = useRoute();
 const config = useConfigStore();
 const theme = useThemeStore();
+
+/** 独立播放窗（?window=player）无侧栏，仅系统栏 + 播放器（05 设计稿） */
+const isPlayerWindow = computed(() => route.query.window === 'player');
 
 onMounted(() => {
   void config.load();
@@ -16,7 +21,7 @@ onMounted(() => {
 
 <template>
   <div class="app-shell">
-    <SideNav />
+    <SideNav v-if="!isPlayerWindow" />
     <div class="app-main">
       <SystemBar />
       <main class="app-content">

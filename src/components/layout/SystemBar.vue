@@ -1,22 +1,29 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import { liveApi } from '@/ipc/client';
 
-/** 系统栏：平台 Tab（左）+ 窗口按钮（Win 右）；-webkit-app-region 拖拽移动窗口 */
+const route = useRoute();
+
+/** 独立播放窗（FR-05-6）：系统栏仅居中主播信息（05 设计稿），无平台 Tab */
+const isPlayerWindow = computed(() => route.query.window === 'player');
+const playerTitle = computed(() => String(route.query.title ?? ''));
+
+/** 常规窗：平台 Tab（左）+ 窗口按钮（Win 右）；-webkit-app-region 拖拽移动窗口 */
 const platforms = ['斗鱼', '哔哩哔哩', '虎牙'] as const;
 const activePlatform = ref<(typeof platforms)[number]>('斗鱼');
 
 const isMac = navigator.platform.toLowerCase().includes('mac');
-const maximized = ref(false);
 
 async function toggleMaximize(): Promise<void> {
-  maximized.value = await liveApi.win.toggleMaximize();
+  await liveApi.win.toggleMaximize();
 }
 </script>
 
 <template>
   <header class="system-bar">
-    <div class="tabs">
+    <div v-if="isPlayerWindow" class="player-title">{{ playerTitle }}</div>
+    <div v-else class="tabs">
       <button
         v-for="p in platforms"
         :key="p"
@@ -28,62 +35,18 @@ async function toggleMaximize(): Promise<void> {
       </button>
     </div>
 
-    <div
-      v-if="!isMac"
-      class="window-ops"
-    >
-      <button
-        class="win-btn"
-        aria-label="最小化"
-        @click="liveApi.win.minimize()"
-      >
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 12 12"
-        ><rect
-          y="5.5"
-          width="12"
-          height="1"
-          fill="currentColor"
-        /></svg>
+    <div v-if="!isMac" class="window-ops">
+      <button class="win-btn" aria-label="最小化" @click="liveApi.win.minimize()">
+        <svg width="12" height="12" viewBox="0 0 12 12"><rect y="5.5" width="12" height="1" fill="currentColor" /></svg>
       </button>
-      <button
-        class="win-btn"
-        aria-label="最大化"
-        @click="toggleMaximize"
-      >
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 12 12"
-        >
-          <rect
-            x="1"
-            y="1"
-            width="10"
-            height="10"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1"
-          />
+      <button class="win-btn" aria-label="最大化" @click="toggleMaximize">
+        <svg width="12" height="12" viewBox="0 0 12 12">
+          <rect x="1" y="1" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1" />
         </svg>
       </button>
-      <button
-        class="win-btn close"
-        aria-label="关闭"
-        @click="liveApi.win.close()"
-      >
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 12 12"
-        >
-          <path
-            d="M1 1l10 10M11 1L1 11"
-            stroke="currentColor"
-            stroke-width="1"
-          />
+      <button class="win-btn close" aria-label="关闭" @click="liveApi.win.close()">
+        <svg width="12" height="12" viewBox="0 0 12 12">
+          <path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1" />
         </svg>
       </button>
     </div>
@@ -92,6 +55,7 @@ async function toggleMaximize(): Promise<void> {
 
 <style scoped>
 .system-bar {
+  position: relative;
   height: var(--size-systembar);
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
@@ -101,6 +65,17 @@ async function toggleMaximize(): Promise<void> {
   padding: 0 15px 0 24px;
   flex-shrink: 0;
   -webkit-app-region: drag;
+}
+
+.player-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-1);
+  pointer-events: none;
 }
 
 .tabs {
@@ -142,6 +117,7 @@ async function toggleMaximize(): Promise<void> {
   display: flex;
   gap: 8px;
   -webkit-app-region: no-drag;
+  margin-left: auto;
 }
 
 .win-btn {

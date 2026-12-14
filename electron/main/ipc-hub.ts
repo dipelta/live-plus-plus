@@ -1,6 +1,6 @@
 import { ipcMain, app } from 'electron';
 import log from 'electron-log';
-import { IPC, type AppInfo } from '../../src/ipc/contract';
+import { IPC, type AppInfo, type PlayerWindowRequest } from '../../src/ipc/contract';
 import type { ConfigKey, ConfigSchema } from '../../src/config/keys';
 import { configStore } from '../services/store';
 import { checkForUpdates } from '../services/updater';
@@ -44,6 +44,11 @@ export function registerIpcHandlers(): void {
 
   ipcMain.handle(IPC.CONFIG_GET_ALL, () => {
     return configStore.store;
+  });
+
+  // —— 播放窗口（FR-05-6 多窗口）——
+  ipcMain.handle(IPC.PLAYER_OPEN_WINDOW, (_e, room: PlayerWindowRequest) => {
+    WindowManager.createPlayerWindow(room);
   });
 
   // —— 应用信息 ——

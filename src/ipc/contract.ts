@@ -19,11 +19,18 @@ export interface AppInfo {
   arch: string;
 }
 
+export interface PlayerWindowRequest {
+  platform: string;
+  roomId: string;
+  title: string;
+}
+
 export const IPC = {
   WIN_MINIMIZE: 'win:minimize',
   WIN_TOGGLE_MAXIMIZE: 'win:toggle-maximize',
   WIN_CLOSE: 'win:close',
   WIN_IS_MAXIMIZED: 'win:is-maximized',
+  PLAYER_OPEN_WINDOW: 'player:open-window',
   CONFIG_GET: 'config:get',
   CONFIG_SET: 'config:set',
   CONFIG_GET_ALL: 'config:get-all',
@@ -48,6 +55,9 @@ export interface LiveApi {
   };
   app: {
     getInfo(): Promise<AppInfo>;
+  };
+  player: {
+    openWindow(room: PlayerWindowRequest): Promise<void>;
   };
   updater: {
     check(): Promise<{ updateAvailable: boolean; version?: string }>;

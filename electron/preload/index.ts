@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import { IPC, type LiveApi } from '../../src/ipc/contract';
+import { IPC, type LiveApi, type PlayerWindowRequest } from '../../src/ipc/contract';
 import type { ConfigKey, ConfigSchema } from '../../src/config/keys';
 
 /** 白名单 API：渲染层仅可触达此对象 */
@@ -9,6 +9,9 @@ const liveApi: LiveApi = {
     toggleMaximize: () => ipcRenderer.invoke(IPC.WIN_TOGGLE_MAXIMIZE),
     close: () => ipcRenderer.invoke(IPC.WIN_CLOSE),
     isMaximized: () => ipcRenderer.invoke(IPC.WIN_IS_MAXIMIZED),
+  },
+  player: {
+    openWindow: (room: PlayerWindowRequest) => ipcRenderer.invoke(IPC.PLAYER_OPEN_WINDOW, room),
   },
   config: {
     get: <K extends ConfigKey>(key: K) => ipcRenderer.invoke(IPC.CONFIG_GET, key),
