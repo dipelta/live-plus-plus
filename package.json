@@ -7,14 +7,16 @@
   "author": "dipelta <zha_zha@outlook.com>",
   "main": "dist-electron/main/index.js",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build && electron-builder",
-    "build:win": "vite build && electron-builder -w",
-    "build:mac": "vite build && electron-builder -m",
-    "build:linux": "vite build && electron-builder -l",
+    "postinstall": "node scripts/ensure-native.cjs",
+    "fix:native": "node scripts/ensure-native.cjs",
+    "dev": "node scripts/run.cjs vite",
+    "build": "node scripts/run.cjs vite build && electron-builder",
+    "build:win": "node scripts/run.cjs vite build && electron-builder -w",
+    "build:mac": "node scripts/run.cjs vite build && electron-builder -m",
+    "build:linux": "node scripts/run.cjs vite build && electron-builder -l",
     "typecheck": "vue-tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.node.json",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "node scripts/run.cjs vite preview"
   },
   "dependencies": {
     "@fontsource/noto-sans-sc": "^5.1.0",
@@ -30,6 +32,12 @@
     "tdesign-vue-next": "^1.13.0",
     "vue": "^3.5.42",
     "vue-router": "^4.6.4"
+  },
+  "optionalDependencies": {
+    "@esbuild/linux-x64": "^0.21.5",
+    "@esbuild/win32-x64": "^0.21.5",
+    "@rollup/rollup-linux-x64-gnu": "^4.0.0",
+    "@rollup/rollup-win32-x64-msvc": "^4.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
