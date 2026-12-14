@@ -9,8 +9,8 @@ const player = usePlayerStore();
 
 const isPlayerWindow = computed(() => route.query.window === 'player');
 const playerTitle = computed(() => String(route.query.title ?? ''));
-/** 嵌入式播放页（03 设计稿）：抽屉按钮 + 主播多标签 */
-const isEmbeddedWatch = computed(() => route.name === 'watch' && !isPlayerWindow.value);
+/** 播放页（03 稿）：抽屉按钮（平台内容面板）+ 主播多标签；独立播放窗同样支持双栏 */
+const isWatch = computed(() => route.name === 'watch');
 
 const platforms = ['斗鱼', '哔哩哔哩', '虎牙'] as const;
 const activePlatform = ref<(typeof platforms)[number]>('斗鱼');
@@ -92,11 +92,25 @@ function onDblClick(e: MouseEvent): void {
     @pointercancel="endDrag"
     @dblclick="onDblClick"
   >
-    <!-- 独立播放窗：居中主播 · 房间名（05 稿） -->
-    <div v-if="isPlayerWindow" class="player-title">{{ playerTitle }}</div>
+    <!-- 独立播放窗：抽屉按钮 + 居中主播 · 房间名（05 稿，支持双栏） -->
+    <template v-if="isPlayerWindow">
+      <div class="player-title">{{ playerTitle }}</div>
+      <button
+        class="drawer"
+        :class="{ active: player.contentPanelVisible }"
+        data-nodrag
+        :aria-label="player.contentPanelVisible ? '收起平台内容' : '展开平台内容'"
+        @click="player.toggleContentPanel()"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2" />
+          <line x1="9" y1="4" x2="9" y2="20" stroke="currentColor" stroke-width="2" />
+        </svg>
+      </button>
+    </template>
 
-    <!-- 嵌入式播放页：抽屉按钮 + 主播多标签（03 稿） -->
-    <template v-else-if="isEmbeddedWatch">
+    <!-- 播放页：抽屉按钮 + 主播多标签（03 稿） -->
+    <template v-else-if="isWatch">
       <button
         class="drawer"
         :class="{ active: player.contentPanelVisible }"

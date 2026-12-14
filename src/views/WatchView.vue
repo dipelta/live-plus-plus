@@ -16,8 +16,8 @@ const roomId = computed(() => String(route.params.roomId ?? '—'));
 const title = computed(() => String(route.query.title ?? '直播间'));
 const isPlayerWindow = computed(() => route.query.window === 'player');
 
-/** 「平台内容」面板（02 形态）：左侧主播卡片列表；收起 = 03 满窗播放 */
-const showPanel = computed(() => player.contentPanelVisible && !isPlayerWindow.value);
+/** 「平台内容」面板（02 形态）：左侧主播卡片列表；收起 = 03 满窗播放（嵌入页/独立播放窗通用） */
+const showPanel = computed(() => player.contentPanelVisible);
 const rooms = computed<Room[]>(() =>
   listRooms('heat', null).map((r) => ({ ...r, followed: follow.isFollowed(r.roomId) })),
 );
