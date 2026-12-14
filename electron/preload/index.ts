@@ -9,6 +9,12 @@ const liveApi: LiveApi = {
     toggleMaximize: () => ipcRenderer.invoke(IPC.WIN_TOGGLE_MAXIMIZE),
     close: () => ipcRenderer.invoke(IPC.WIN_CLOSE),
     isMaximized: () => ipcRenderer.invoke(IPC.WIN_IS_MAXIMIZED),
+    moveBy: (dx: number, dy: number) => ipcRenderer.invoke(IPC.WIN_MOVE_BY, dx, dy),
+    onMaximizedChange: (cb) => {
+      const handler = (_e: Electron.IpcRendererEvent, maximized: boolean) => cb(maximized);
+      ipcRenderer.on('win:maximized-changed', handler);
+      return () => ipcRenderer.removeListener('win:maximized-changed', handler);
+    },
   },
   player: {
     openWindow: (room: PlayerWindowRequest) => ipcRenderer.invoke(IPC.PLAYER_OPEN_WINDOW, room),

@@ -14,22 +14,21 @@ export function registerIpcHandlers(): void {
   });
 
   ipcMain.handle(IPC.WIN_TOGGLE_MAXIMIZE, () => {
-    const win = WindowManager.getMainWindow();
-    if (!win) return false;
-    if (win.isMaximized()) {
-      win.unmaximize();
-    } else {
-      win.maximize();
-    }
-    return win.isMaximized();
+    const win = WindowManager.getFocusedWindow();
+    return win ? WindowManager.toggleMaximize(win) : false;
   });
 
   ipcMain.handle(IPC.WIN_CLOSE, () => {
-    WindowManager.getMainWindow()?.close();
+    WindowManager.getFocusedWindow()?.close();
   });
 
   ipcMain.handle(IPC.WIN_IS_MAXIMIZED, () => {
-    return WindowManager.getMainWindow()?.isMaximized() ?? false;
+    return WindowManager.isMaximized(WindowManager.getFocusedWindow());
+  });
+
+  ipcMain.handle(IPC.WIN_MOVE_BY, (_e, dx: number, dy: number) => {
+    const win = WindowManager.getFocusedWindow();
+    if (win) WindowManager.moveBy(win, dx, dy);
   });
 
   // —— 配置 ——

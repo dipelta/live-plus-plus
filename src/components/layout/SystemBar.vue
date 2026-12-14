@@ -2,33 +2,102 @@
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { liveApi } from '@/ipc/client';
+import { usePlayerStore } from '@/stores/player';
 
 const route = useRoute();
+const player = usePlayerStore();
 
-/** 独立播放窗（FR-05-6）：系统栏仅居中主播信息（05 设计稿），无平台 Tab */
 const isPlayerWindow = computed(() => route.query.window === 'player');
 const playerTitle = computed(() => String(route.query.title ?? ''));
+/** 嵌入式播放页（03 设计稿）：抽屉按钮 + 主播多标签 */
+const isEmbeddedWatch = computed(() => route.name === 'watch' && !isPlayerWindow.value);
 
-/** 常规窗：平台 Tab（左）+ 窗口按钮（Win 右）；-webkit-app-region 拖拽移动窗口 */
 const platforms = ['斗鱼', '哔哩哔哩', '虎牙'] as const;
 const activePlatform = ref<(typeof platforms)[number]>('斗鱼');
-
 const isMac = navigator.platform.toLowerCase().includes('mac');
 
-async function toggleMaximize(): Promise<void> {
-  await liveApi.win.toggleMaximize();
+/* —— 窗口交互：手动拖拽 + 双击最大化（透明窗 caption 行为不可用） —— */
+const barEl = ref<HTMLElement | null>(null);
+let dragging = false;
+
+function isInteractive(target: EventTarget | null): boolean {
+  return target instanceof Element && Boolean(target.closest('button, [data-nodrag]'));
+}
+
+function startDrag(e: PointerEvent): void {
+  if (e.button !== 0 || isInteractive(e.target)) return;
+  dragging = true;
+  barEl.value?.setPointerCapture(e.pointerId);
+}
+
+function onMove(e: PointerEvent): void {
+  if (!dragging) return;
+  void liveApi.win.moveBy(e.movementX, e.movementY);
+}
+
+function endDrag(e: PointerEvent): void {
+  if (!dragging) return;
+  dragging = false;
+  barEl.value?.releasePointerCapture(e.pointerId);
+}
+
+function onDblClick(e: MouseEvent): void {
+  if (isInteractive(e.target)) return;
+  void liveApi.win.toggleMaximize();
 }
 </script>
 
 <template>
-  <header class="system-bar">
+  <header
+    ref="barEl"
+    class="system-bar"
+    @pointerdown="startDrag"
+    @pointermove="onMove"
+    @pointerup="endDrag"
+    @pointercancel="endDrag"
+    @dblclick="onDblClick"
+  >
+    <!-- 独立播放窗：居中主播 · 房间名（05 稿） -->
     <div v-if="isPlayerWindow" class="player-title">{{ playerTitle }}</div>
+
+    <!-- 嵌入式播放页：抽屉按钮 + 主播多标签（03 稿） -->
+    <template v-else-if="isEmbeddedWatch">
+      <button
+        class="drawer"
+        :class="{ active: !player.sidebarCollapsed }"
+        data-nodrag
+        :aria-label="player.sidebarCollapsed ? '展开侧栏' : '收起侧栏'"
+        @click="player.toggleSidebar()"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2" />
+          <line x1="9" y1="4" x2="9" y2="20" stroke="currentColor" stroke-width="2" />
+        </svg>
+      </button>
+
+      <div class="tabs room-tabs">
+        <button
+          v-for="tab in player.tabs"
+          :key="tab.roomId"
+          class="room-tab"
+          :class="{ active: player.current?.roomId === tab.roomId }"
+          data-nodrag
+          @click="player.activateTab(tab)"
+        >
+          <span class="tab-title">{{ tab.title }}</span>
+          <span class="tab-close" @click.stop="player.closeTab(tab)">×</span>
+        </button>
+      </div>
+    </template>
+
+    <!-- 常规页：平台 Tab -->
     <div v-else class="tabs">
       <button
         v-for="p in platforms"
         :key="p"
         class="tab"
         :class="{ active: activePlatform === p }"
+        data-nodrag
         @click="activePlatform = p"
       >
         {{ p }}
@@ -36,15 +105,15 @@ async function toggleMaximize(): Promise<void> {
     </div>
 
     <div v-if="!isMac" class="window-ops">
-      <button class="win-btn" aria-label="最小化" @click="liveApi.win.minimize()">
+      <button class="win-btn" data-nodrag aria-label="最小化" @click="liveApi.win.minimize()">
         <svg width="12" height="12" viewBox="0 0 12 12"><rect y="5.5" width="12" height="1" fill="currentColor" /></svg>
       </button>
-      <button class="win-btn" aria-label="最大化" @click="toggleMaximize">
+      <button class="win-btn" data-nodrag aria-label="最大化" @click="liveApi.win.toggleMaximize()">
         <svg width="12" height="12" viewBox="0 0 12 12">
           <rect x="1" y="1" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1" />
         </svg>
       </button>
-      <button class="win-btn close" aria-label="关闭" @click="liveApi.win.close()">
+      <button class="win-btn close" data-nodrag aria-label="关闭" @click="liveApi.win.close()">
         <svg width="12" height="12" viewBox="0 0 12 12">
           <path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1" />
         </svg>
@@ -61,10 +130,11 @@ async function toggleMaximize(): Promise<void> {
   border-bottom: 1px solid var(--color-border);
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
   padding: 0 15px 0 24px;
   flex-shrink: 0;
-  -webkit-app-region: drag;
+  cursor: default;
+  user-select: none;
 }
 
 .player-title {
@@ -78,15 +148,33 @@ async function toggleMaximize(): Promise<void> {
   pointer-events: none;
 }
 
+.drawer {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background: var(--color-surface-2);
+  color: var(--color-text-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.drawer.active {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
 .tabs {
   display: flex;
-  gap: 32px;
   height: 100%;
   align-items: center;
+  gap: 32px;
 }
 
 .tab {
-  -webkit-app-region: no-drag;
   background: none;
   border: none;
   font-family: inherit;
@@ -113,10 +201,66 @@ async function toggleMaximize(): Promise<void> {
   background: var(--color-accent);
 }
 
+/* 主播多标签（03 稿） */
+.room-tabs {
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.room-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 180px;
+  height: 100%;
+  padding: 0 12px;
+  background: none;
+  border: none;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--color-text-2);
+  cursor: pointer;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.room-tab.active {
+  color: var(--color-text-1);
+}
+
+.room-tab.active::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 2px;
+  background: var(--color-accent);
+}
+
+.tab-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tab-close {
+  font-size: 14px;
+  line-height: 1;
+  color: var(--color-text-3);
+  border-radius: 4px;
+  padding: 2px 4px;
+}
+
+.tab-close:hover {
+  background: var(--color-surface-2);
+  color: var(--color-text-1);
+}
+
 .window-ops {
   display: flex;
   gap: 8px;
-  -webkit-app-region: no-drag;
   margin-left: auto;
 }
 

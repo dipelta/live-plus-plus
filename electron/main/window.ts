@@ -14,9 +14,70 @@ import { windowStateStore } from '../services/store';
 export class WindowManager {
   private static mainWindow: BrowserWindow | null = null;
   private static playerWindows = new Map<string, BrowserWindow>();
+  /** 自绘最大化状态（透明窗 BrowserWindow.maximize() 不可用，改 setBounds 实现） */
+  private static maxState = new Map<number, { saved: Electron.Rectangle; maximized: boolean }>();
 
   static getMainWindow(): BrowserWindow | null {
     return this.mainWindow;
+  }
+
+  /** 窗口按钮作用对象：当前焦点窗（主窗或独立播放窗） */
+  static getFocusedWindow(): BrowserWindow | null {
+    return BrowserWindow.getFocusedWindow() ?? this.mainWindow;
+  }
+
+  static isMaximized(win: BrowserWindow | null): boolean {
+    if (!win) return false;
+    return this.maxState.get(win.id)?.maximized ?? false;
+  }
+
+  /** 最大化 ⇄ 还原（再次触发回到最大化前的窗口大小） */
+  static toggleMaximize(win: BrowserWindow): boolean {
+    const state = this.maxState.get(win.id) ?? { saved: win.getBounds(), maximized: false };
+    if (state.maximized) {
+      win.setBounds(state.saved);
+      state.maximized = false;
+    } else {
+      state.saved = win.getBounds();
+      const display = screen.getDisplayMatching(state.saved);
+      win.setBounds(display.workArea);
+      state.maximized = true;
+    }
+    this.maxState.set(win.id, state);
+    this.syncMaximized(win);
+    return state.maximized;
+  }
+
+  /** 系统栏手动拖拽（caption 区域在透明窗下双击最大化不可用，改由渲染层驱动） */
+  static moveBy(win: BrowserWindow, dx: number, dy: number): void {
+    if (dx === 0 && dy === 0) return;
+    if (this.isMaximized(win)) {
+      // 拖拽最大化窗口 → 还原（近似原生行为）
+      this.toggleMaximize(win);
+    }
+    const b = win.getBounds();
+    win.setBounds({ ...b, x: b.x + dx, y: b.y + dy });
+  }
+
+  /** 同步最大化状态并通知渲染层（覆盖任务栏/系统快捷键等外部触发） */
+  private static syncMaximized(win: BrowserWindow): void {
+    if (win.isDestroyed()) return;
+    const state = this.maxState.get(win.id);
+    const workArea = screen.getDisplayMatching(win.getBounds()).workArea;
+    const b = win.getBounds();
+    const fillsWorkArea =
+      Math.abs(b.x - workArea.x) <= 2 &&
+      Math.abs(b.y - workArea.y) <= 2 &&
+      Math.abs(b.width - workArea.width) <= 2 &&
+      Math.abs(b.height - workArea.height) <= 2;
+    const maximized = state?.maximized || win.isMaximized() || fillsWorkArea;
+    if (state && state.maximized !== maximized) {
+      state.maximized = maximized;
+      this.maxState.set(win.id, state);
+    } else if (!state) {
+      this.maxState.set(win.id, { saved: b, maximized });
+    }
+    win.webContents.send('win:maximized-changed', maximized);
   }
 
   /** 播放窗口 key（同房间单实例互斥） */
@@ -58,7 +119,13 @@ export class WindowManager {
     });
 
     win.once('ready-to-show', () => win.show());
-    win.on('closed', () => this.playerWindows.delete(key));
+    win.on('closed', () => {
+      this.maxState.delete(win.id);
+      this.playerWindows.delete(key);
+    });
+    win.on('resize', () => this.syncMaximized(win));
+    win.on('maximize', () => this.syncMaximized(win));
+    win.on('unmaximize', () => this.syncMaximized(win));
     win.webContents.setWindowOpenHandler(({ url }) => {
       void shell.openExternal(url);
       return { action: 'deny' };
@@ -107,16 +174,20 @@ export class WindowManager {
     });
 
     if (windowStateStore.get('maximized')) {
-      win.maximize();
+      this.toggleMaximize(win); // 启动恢复最大化（setBounds 实现）
     }
     win.once('ready-to-show', () => win.show());
     win.on('close', () => {
       windowStateStore.set('bounds', win.getNormalBounds());
-      windowStateStore.set('maximized', win.isMaximized());
+      windowStateStore.set('maximized', this.isMaximized(win));
     });
     win.on('closed', () => {
+      this.maxState.delete(win.id);
       this.mainWindow = null;
     });
+    win.on('resize', () => this.syncMaximized(win));
+    win.on('maximize', () => this.syncMaximized(win));
+    win.on('unmaximize', () => this.syncMaximized(win));
 
     // 外链交给系统浏览器
     win.webContents.setWindowOpenHandler(({ url }) => {

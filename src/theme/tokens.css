@@ -53,6 +53,11 @@ body {
   box-sizing: border-box;
 }
 
+/* 最大化：去掉装饰留边，窗口铺满工作区 */
+html.maximized #app {
+  padding: 0;
+}
+
 body {
   font-family: var(--font-family);
   font-size: 14px;
