@@ -6,6 +6,7 @@ import { windowStateStore } from '../services/store';
 
 /**
  * WindowManager：主窗口生命周期 + 尺寸记忆（FR-01-1）。
+ * 外观：透明窗 + CSS 16px 圆角 + 留边投影（对齐 UI 设计稿；OS 窗口 = 内容 + 2×MARGIN）。
  * 独立播放窗口（layout=full）与小窗（layout=mini）随 FR-05-6 / FR-07 排期扩展。
  */
 export class WindowManager {
@@ -21,18 +22,22 @@ export class WindowManager {
       return this.mainWindow;
     }
 
+    const m = WINDOW.MARGIN;
     const bounds = this.resolveInitialBounds();
     const isMac = process.platform === 'darwin';
 
     const win = new BrowserWindow({
       ...bounds,
-      minWidth: WINDOW.MIN_WIDTH,
-      minHeight: WINDOW.MIN_HEIGHT,
+      minWidth: WINDOW.MIN_WIDTH + m * 2,
+      minHeight: WINDOW.MIN_HEIGHT + m * 2,
       show: false,
-      frame: false, // 自绘系统栏（Win 窗口按钮 / Mac 红绿灯）
-      titleBarStyle: isMac ? 'hidden' : 'default',
-      trafficLightPosition: isMac ? { x: 15, y: 15 } : undefined,
-      backgroundColor: '#F5F5F5',
+      frame: false,
+      transparent: true, // CSS 圆角 16 + 留边阴影（原生 DWM 圆角为 8px 且透明窗不适用）
+      hasShadow: false, // 阴影由渲染层在留边内绘制
+      backgroundColor: '#00000000',
+      titleBarStyle: 'hidden',
+      roundedCorners: true,
+      trafficLightPosition: isMac ? { x: m + 15, y: m + 15 } : undefined,
       webPreferences: {
         preload: path.join(__dirname, '../preload/index.js'),
         contextIsolation: true,
@@ -65,13 +70,14 @@ export class WindowManager {
     return win;
   }
 
-  /** 默认 1024×600；首启 clamp 至屏幕工作区 90%；恢复上次尺寸 */
+  /** 默认/最小 1024×600（内容区）+ 装饰边距；首启 clamp 至屏幕工作区 90%；恢复上次尺寸 */
   private static resolveInitialBounds(): {
     x?: number;
     y?: number;
     width: number;
     height: number;
   } {
+    const m = WINDOW.MARGIN;
     const saved = windowStateStore.get('bounds');
     const workArea = screen.getPrimaryDisplay().workAreaSize;
 
@@ -80,10 +86,12 @@ export class WindowManager {
       height: Math.round(Math.min(h, workArea.height * WINDOW.CLAMP_RATIO)),
     });
 
-    if (saved && saved.width >= WINDOW.MIN_WIDTH && saved.height >= WINDOW.MIN_HEIGHT) {
+    const minW = WINDOW.MIN_WIDTH + m * 2;
+    const minH = WINDOW.MIN_HEIGHT + m * 2;
+    if (saved && saved.width >= minW && saved.height >= minH) {
       return { x: saved.x, y: saved.y, ...clamp(saved.width, saved.height) };
     }
-    return clamp(WINDOW.DEFAULT_WIDTH, WINDOW.DEFAULT_HEIGHT);
+    return clamp(WINDOW.DEFAULT_WIDTH + m * 2, WINDOW.DEFAULT_HEIGHT + m * 2);
   }
 
   private static loadRenderer(win: BrowserWindow): void {

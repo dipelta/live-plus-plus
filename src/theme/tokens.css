@@ -22,6 +22,8 @@
   --size-systembar: 52px;
   --space-page: 15px;
   --radius-card: 10px;
+  --window-margin: 16px;
+  --window-radius: 16px;
 
   /* 字体 */
   --font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
@@ -41,11 +43,20 @@ body,
   overflow: hidden;
 }
 
+/* 透明窗：窗口外壳 = 留边 + 16px 圆角 + 投影（与 UI 设计稿一致） */
+body {
+  background: transparent;
+}
+
+#app {
+  padding: var(--window-margin);
+  box-sizing: border-box;
+}
+
 body {
   font-family: var(--font-family);
   font-size: 14px;
   color: var(--color-text-1);
-  background: var(--color-surface-2);
   user-select: none;
   -webkit-font-smoothing: antialiased;
 }

@@ -1,21 +1,21 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router';
+import SideIcon from '@/components/icons/SideIcon.vue';
+import logoUrl from '@/assets/logo.png';
 
 const route = useRoute();
 
 /** 上部菜单 + 刷新任务指示 + 底部设置（FR-01-2） */
 const menus = [
-  { name: 'home', label: '首页', icon: 'mdi-home', to: '/' },
-  { name: 'search', label: '搜索', icon: 'mdi-magnify', to: '/search' },
-  { name: 'rank', label: '排行', icon: 'mdi-chart-bar', to: '/rank' },
-];
+  { name: 'home', label: '首页', icon: 'home', to: '/' },
+  { name: 'search', label: '搜索', icon: 'search', to: '/search' },
+  { name: 'rank', label: '排行', icon: 'rank', to: '/rank' },
+] as const;
 </script>
 
 <template>
   <nav class="side-nav">
-    <div class="logo">
-      <i class="mdi mdi-video" />
-    </div>
+    <img class="logo" :src="logoUrl" alt="Live++" />
 
     <router-link
       v-for="item in menus"
@@ -24,20 +24,14 @@ const menus = [
       class="nav-item"
       :class="{ active: route.name === item.name }"
     >
-      <i
-        class="mdi"
-        :class="item.icon"
-      />
+      <SideIcon :name="item.icon" />
       <span>{{ item.label }}</span>
     </router-link>
 
     <div class="spacer" />
 
-    <div
-      class="nav-item refresh"
-      title="刷新任务运行时慢速旋转"
-    >
-      <i class="mdi mdi-refresh" />
+    <div class="nav-item refresh" title="刷新任务运行时慢速旋转">
+      <SideIcon name="refresh" />
     </div>
 
     <router-link
@@ -45,7 +39,7 @@ const menus = [
       class="nav-item"
       :class="{ active: route.name === 'settings' }"
     >
-      <i class="mdi mdi-cog" />
+      <SideIcon name="settings" />
       <span>设置</span>
     </router-link>
   </nav>
@@ -67,12 +61,7 @@ const menus = [
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: var(--color-accent);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
+  display: block;
 }
 
 .nav-item {
@@ -87,10 +76,6 @@ const menus = [
   text-decoration: none;
   font-size: 13px;
   border-radius: 10px;
-}
-
-.nav-item .mdi {
-  font-size: 26px;
 }
 
 .nav-item.active {

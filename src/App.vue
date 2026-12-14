@@ -30,6 +30,10 @@ onMounted(() => {
 .app-shell {
   display: flex;
   height: 100%;
+  border-radius: var(--window-radius);
+  overflow: hidden;
+  background: var(--color-surface-2);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.32);
 }
 
 .app-main {
