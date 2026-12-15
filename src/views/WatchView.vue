@@ -16,7 +16,6 @@ const follow = useFollowStore();
 const platform = computed(() => String(route.params.platform ?? '—'));
 const roomId = computed(() => String(route.params.roomId ?? '—'));
 const title = computed(() => String(route.query.title ?? '直播间'));
-const isPlayerWindow = computed(() => route.query.window === 'player');
 
 /** 「平台内容」面板（02 形态）：左列主播卡片列表 FILL 自适应；收起 = 03 满窗播放 */
 const showPanel = computed(() => player.contentPanelVisible);
@@ -157,11 +156,6 @@ function scrollTabs(dir: -1 | 1): void {
           <i class="mdi mdi-monitor" />
         </div>
       </div>
-
-      <footer class="hint">
-        {{ isPlayerWindow ? '独立播放窗（多窗口模式）：同房间单实例互斥' : '满窗播放（03 形态）' }}——
-        点按系统栏抽屉按钮展开平台内容（列表+播放双栏）
-      </footer>
     </div>
   </section>
 </template>
@@ -544,13 +538,5 @@ function scrollTabs(dir: -1 | 1): void {
 .control-bar .tt {
   font-size: 15px;
   font-weight: 700;
-}
-
-.hint {
-  padding: 10px 15px;
-  font-size: 12px;
-  color: var(--color-text-3);
-  background: var(--color-surface);
-  border-top: 1px solid var(--color-border);
 }
 </style>
