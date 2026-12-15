@@ -1,17 +1,30 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 
 // 播放页（FR-05，60 稿）：满窗视频 + 控制条；视频区为 ArtPlayer + mpegts/hls 接入点占位
 const route = useRoute();
+const router = useRouter();
 const platform = computed(() => String(route.params.platform ?? '—'));
 const roomId = computed(() => String(route.params.roomId ?? '—'));
 const title = computed(() => String(route.query.title ?? '直播间'));
+
+/** 无正在播放内容（直接进入 /watch）→ 默认操作提示页 */
+const hasRoom = computed(() => Boolean(route.params.roomId));
 </script>
 
 <template>
   <section class="watch">
-    <div class="video">
+    <!-- 默认提示：还没有正在播放的直播 -->
+    <div v-if="!hasRoom" class="empty">
+      <i class="mdi mdi-play-circle-outline" />
+      <p>还没有正在播放的直播</p>
+      <p class="sub">从首页、搜索或排行中选择一个直播间开始观看</p>
+      <button class="cta" @click="router.push({ name: 'home' })">去首页看看</button>
+    </div>
+
+    <!-- 播放中：满窗视频 + 控制条 -->
+    <div v-else class="video">
       <div class="placeholder">
         <i class="mdi mdi-play-circle-outline" />
         <p>播放器区域（ArtPlayer + mpegts.js / hls.js 接入点）</p>
@@ -35,6 +48,45 @@ const title = computed(() => String(route.query.title ?? '直播间'));
 .watch {
   height: 100%;
   display: flex;
+}
+
+.empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--color-surface);
+  color: var(--color-text-3);
+}
+
+.empty .mdi {
+  font-size: 56px;
+  color: #d6d6d6;
+}
+
+.empty p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.empty .sub {
+  font-size: 12px;
+  color: #c0c0c0;
+}
+
+.cta {
+  margin-top: 6px;
+  background: var(--color-accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 9px 18px;
+  cursor: pointer;
 }
 
 .video {

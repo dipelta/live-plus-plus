@@ -12,15 +12,27 @@ const player = usePlayerStore();
 const query = ref('');
 const state = ref<'idle' | 'loading' | 'results' | 'empty'>('idle');
 const results = ref<Room[]>([]);
+const hint = ref('');
 let timer: ReturnType<typeof setTimeout> | undefined;
+let hintTimer: ReturnType<typeof setTimeout> | undefined;
+
+function showHint(text: string): void {
+  hint.value = text;
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => {
+    hint.value = '';
+  }, 2000);
+}
 
 function search(): void {
   const q = query.value.trim();
   if (!q) {
     state.value = 'idle';
     results.value = [];
+    showHint('请输入主播名称、房间号或分类关键字');
     return;
   }
+  hint.value = '';
   state.value = 'loading';
   clearTimeout(timer);
   timer = setTimeout(() => {
@@ -33,9 +45,11 @@ function search(): void {
     ).map((r) => ({ ...r, followed: follow.isFollowed(r.roomId) }));
     results.value = hit;
     state.value = hit.length ? 'results' : 'empty';
+    showHint(hit.length ? `找到 ${hit.length} 个相关直播间` : '未找到相关结果');
   }, 300);
 }
 
+const loading = computed(() => state.value === 'loading');
 const skeletonCards = computed(() => Array.from({ length: 6 }));
 </script>
 
@@ -51,8 +65,11 @@ const skeletonCards = computed(() => Array.from({ length: 6 }));
           @keyup.enter="search"
         />
       </div>
-      <button class="search-btn" @click="search">搜索</button>
+      <button class="search-btn" :disabled="loading" @click="search">
+        {{ loading ? '搜索中…' : '搜索' }}
+      </button>
     </div>
+    <p v-if="hint" class="hint">{{ hint }}</p>
 
     <!-- 13 稿：加载骨架 -->
     <div v-if="state === 'loading'" class="grid">
@@ -148,6 +165,17 @@ const skeletonCards = computed(() => Array.from({ length: 6 }));
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
+}
+
+.search-btn:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.hint {
+  margin: -4px 0 10px;
+  font-size: 12px;
+  color: var(--color-text-3);
 }
 
 .grid {

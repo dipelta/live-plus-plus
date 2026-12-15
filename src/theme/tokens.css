@@ -61,7 +61,7 @@ body,
   overflow: hidden;
 }
 
-/* 透明窗：内容即窗口（16px 圆角由外壳裁切），无外阴影/装饰留边 */
+/* 不透明窗：内容即窗口（圆角由系统提供），无外阴影/装饰留边 */
 body {
   background: transparent;
 }

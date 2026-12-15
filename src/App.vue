@@ -57,7 +57,7 @@ onUnmounted(() => {
   display: flex;
   height: 100%;
   overflow: hidden;
-  background: var(--color-surface-2);
+  background: var(--color-surface);
 }
 
 .app-main {
@@ -71,6 +71,6 @@ onUnmounted(() => {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  background: var(--color-surface-2);
+  background: var(--color-surface);
 }
 </style>
