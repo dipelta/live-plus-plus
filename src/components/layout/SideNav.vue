@@ -23,11 +23,10 @@ const activeName = computed(() =>
 
 /**
  * 菜单点击：双栏播放态下不跳转路由，直接切换左栏内容（保持播放与双栏）；
- * 其余情况正常导航。
+ * 其余情况正常导航。使用 button 承载（无 href，避免锚点默认行为干扰 hash 路由）。
  */
-function onNav(e: MouseEvent, item: { name: string; to: string }): void {
+function onNav(item: { name: string; to: string }): void {
   if (route.name === 'watch' && player.contentPanelVisible) {
-    e.preventDefault();
     player.setPanelMenu(item.name);
     return;
   }
@@ -39,17 +38,17 @@ function onNav(e: MouseEvent, item: { name: string; to: string }): void {
   <nav class="side-nav">
     <img class="logo" :src="logoUrl" alt="Live++" />
 
-    <a
+    <button
       v-for="item in menus"
       :key="item.name"
       class="nav-item"
       :class="{ active: activeName === item.name }"
-      href="#"
-      @click="onNav($event, item)"
+      type="button"
+      @click="onNav(item)"
     >
       <SideIcon :name="item.icon" />
       <span>{{ item.label }}</span>
-    </a>
+    </button>
 
     <div class="spacer" />
 
@@ -98,7 +97,12 @@ function onNav(e: MouseEvent, item: { name: string; to: string }): void {
   color: var(--color-sidebar-item);
   text-decoration: none;
   font-size: 13px;
+  font-family: inherit;
+  border: none;
+  background: none;
+  cursor: pointer;
   border-radius: 10px;
+  padding: 0;
 }
 
 .nav-item.active {
