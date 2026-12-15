@@ -23,6 +23,8 @@ export const usePlayerStore = defineStore('player', () => {
   const contentPanelVisible = ref(false);
   /** 进入播放页的来源菜单（侧栏高亮在 /watch 下保持） */
   const sourceMenu = ref<string>('home');
+  /** 双栏模式下左栏内容所属菜单（首页列表 / 搜索结果 / 排行榜） */
+  const panelMenu = ref<string>('home');
 
   const currentIndex = computed(() =>
     tabs.value.findIndex((t) => t.roomId === current.value?.roomId),
@@ -88,6 +90,12 @@ export const usePlayerStore = defineStore('player', () => {
     contentPanelVisible.value = !contentPanelVisible.value;
   }
 
+  /** 双栏模式下切换左栏内容（不退出播放页、不关闭双栏） */
+  function setPanelMenu(name: string): void {
+    panelMenu.value = name;
+    sourceMenu.value = name;
+  }
+
   function close(): void {
     current.value = null;
   }
@@ -98,10 +106,12 @@ export const usePlayerStore = defineStore('player', () => {
     currentIndex,
     contentPanelVisible,
     sourceMenu,
+    panelMenu,
     openRoom,
     activateTab,
     closeTab,
     toggleContentPanel,
+    setPanelMenu,
     close,
   };
 });

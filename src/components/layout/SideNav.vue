@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import SideIcon from '@/components/icons/SideIcon.vue';
 import { usePlayerStore } from '@/stores/player';
 import logoUrl from '@/assets/logo.png';
 
 const route = useRoute();
+const router = useRouter();
 const player = usePlayerStore();
 
 /** 上部菜单 + 刷新任务指示 + 底部设置（FR-01-2） */
@@ -19,22 +20,36 @@ const menus = [
 const activeName = computed(() =>
   route.name === 'watch' ? player.sourceMenu : String(route.name ?? ''),
 );
+
+/**
+ * 菜单点击：双栏播放态下不跳转路由，直接切换左栏内容（保持播放与双栏）；
+ * 其余情况正常导航。
+ */
+function onNav(e: MouseEvent, item: { name: string; to: string }): void {
+  if (route.name === 'watch' && player.contentPanelVisible) {
+    e.preventDefault();
+    player.setPanelMenu(item.name);
+    return;
+  }
+  void router.push(item.to);
+}
 </script>
 
 <template>
   <nav class="side-nav">
     <img class="logo" :src="logoUrl" alt="Live++" />
 
-    <router-link
+    <a
       v-for="item in menus"
       :key="item.name"
-      :to="item.to"
       class="nav-item"
       :class="{ active: activeName === item.name }"
+      href="#"
+      @click="onNav($event, item)"
     >
       <SideIcon :name="item.icon" />
       <span>{{ item.label }}</span>
-    </router-link>
+    </a>
 
     <div class="spacer" />
 

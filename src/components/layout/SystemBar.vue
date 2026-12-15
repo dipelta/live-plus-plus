@@ -157,7 +157,8 @@ function onDblClick(e: MouseEvent): void {
       </div>
     </template>
 
-    <!-- 常规页：平台 Tab -->
+    <!-- 常规页：设置页=页面标题；其余=平台 Tab -->
+    <div v-else-if="route.name === 'settings'" class="page-title">设置</div>
     <div v-else class="tabs">
       <button
         v-for="p in platforms"
@@ -208,7 +209,7 @@ function onDblClick(e: MouseEvent): void {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 15px 0 24px;
+  padding: 0 15px;
   flex-shrink: 0;
   cursor: default;
   user-select: none;
@@ -225,12 +226,18 @@ function onDblClick(e: MouseEvent): void {
   pointer-events: none;
 }
 
+.page-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text-1);
+}
+
 .drawer {
   width: 32px;
   height: 32px;
   border: none;
   border-radius: 6px;
-  background: var(--color-surface-2);
+  background: none;
   color: var(--color-text-2);
   display: flex;
   align-items: center;
@@ -240,7 +247,6 @@ function onDblClick(e: MouseEvent): void {
 }
 
 .drawer.active {
-  background: var(--color-accent-soft);
   color: var(--color-accent);
 }
 

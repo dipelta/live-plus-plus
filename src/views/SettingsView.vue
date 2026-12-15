@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { liveApi } from '@/ipc/client';
 import { useConfigStore } from '@/stores/config';
 import type { CloseAction, WindowMode } from '@/config/keys';
 
@@ -8,6 +9,13 @@ const config = useConfigStore();
 
 const closeAction = computed(() => config.values['general.close_action']);
 const windowMode = computed(() => config.values['player.window_mode']);
+
+/** 客户端版本：取 package.json version（经 app.getVersion() 上报） */
+const version = ref('');
+onMounted(async () => {
+  const info = await liveApi.app.getInfo();
+  version.value = info.version;
+});
 
 function setCloseAction(v: CloseAction): void {
   void config.set('general.close_action', v);
@@ -56,8 +64,8 @@ function setWindowMode(v: WindowMode): void {
     <div class="group">
       <h2>关于 LIVE++</h2>
       <div class="row">
-        <span class="label">客户端框架版本</span>
-        <span class="value">v3.0.0-alpha</span>
+        <span class="label">客户端版本</span>
+        <span class="value">{{ version ? `v${version}` : '…' }}</span>
       </div>
     </div>
   </section>
