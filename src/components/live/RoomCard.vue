@@ -53,16 +53,16 @@ const statusColor = computed(
 
       <div class="row-bottom">
         <span class="meta">
-          <!-- 时间图标（组件 351:152：圆+指针，1.5px 描边 #2B3F6C；18px 呈现=24 稿 0.75） -->
-          <svg class="meta-icon" viewBox="0 0 24 24" width="18" height="18" fill="none">
+          <!-- 时间图标（组件 351:152：圆+指针，1.5px 描边 #2B3F6C；15px 呈现，仅略大于 12px 字号） -->
+          <svg class="meta-icon" viewBox="0 0 24 24" width="15" height="15" fill="none">
             <circle cx="12" cy="12" r="10" stroke="#2B3F6C" stroke-width="2" />
             <path d="M12 8 L12 12 L15 14" stroke="#2B3F6C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
           {{ room.durationText }}
         </span>
         <span class="meta heat">
-          <!-- 火焰图标（组件 351:158：14×18 原尺寸，1.5px 描边 #DB5960） -->
-          <svg class="meta-icon" viewBox="0 0 14 18" width="14" height="18" fill="none">
+          <!-- 火焰图标（组件 351:158：1.5px 描边 #DB5960；15px 等比呈现） -->
+          <svg class="meta-icon" viewBox="0 0 14 18" width="11.7" height="15" fill="none">
             <path
               d="M 8.749981307983399 0 C 4.771919186909994 2.210222411155701 5.249982198079427 8.437493133544923 5.249982198079427 8.437493133544923 C 5.249982198079427 8.437493133544923 3.5 7.874986696243286 3.5 5.343760299682617 C 1.4121397972106933 6.511181581020355 0 8.755061960220337 0 11.249990558624267 C 0 14.977922058105468 3.1340023040771485 18 7 18 C 10.865997695922852 18 14 14.977922058105468 14 11.249990558624267 C 13.999962507896514 5.765630578994751 8.749981307983399 4.64061770439148 8.749981307983399 0 Z"
               stroke="#DB5960" stroke-width="1.5" stroke-linejoin="round"
