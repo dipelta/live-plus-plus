@@ -122,7 +122,7 @@ export class WindowManager {
       transparent: false,
       backgroundColor: '#F5F5F5',
       title: room.title,
-      titleBarStyle: 'hidden',
+      titleBarStyle: isMac ? 'hidden' : 'default',
       roundedCorners: true,
       trafficLightPosition: isMac ? { x: 15, y: 15 } : undefined,
       webPreferences: {
@@ -178,7 +178,8 @@ export class WindowManager {
       // 原生阴影位于窗口外，不影响窗口尺寸/边缘缩放；圆角由系统提供（Win11/macOS）
       transparent: false,
       backgroundColor: '#F5F5F5',
-      titleBarStyle: 'hidden',
+      // Windows 用纯 frameless（titleBarStyle 'hidden' 会带出 DWM 系统描边）；mac 需 hidden 才有红绿灯
+      titleBarStyle: isMac ? 'hidden' : 'default',
       roundedCorners: true,
       trafficLightPosition: isMac ? { x: 15, y: 15 } : undefined,
       webPreferences: {
