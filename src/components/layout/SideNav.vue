@@ -2,11 +2,13 @@
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import SideIcon from '@/components/icons/SideIcon.vue';
+import { useConfigStore } from '@/stores/config';
 import { usePlayerStore } from '@/stores/player';
 import logoUrl from '@/assets/logo.png';
 
 const route = useRoute();
 const router = useRouter();
+const config = useConfigStore();
 const player = usePlayerStore();
 
 /** 上部菜单 + 刷新任务指示 + 底部设置（FR-01-2） */
@@ -16,21 +18,33 @@ const menus = [
   { name: 'rank', label: '排行', icon: 'rank', to: '/rank' },
 ] as const;
 
-/** 播放页（/watch）保持进入前的来源菜单高亮 */
+/**
+ * 「播放」菜单：仅在 设置→播放器模式=单窗口 时显示（多窗口隐藏，播放由独立窗承载）；
+ * 跳转播放页；图标右上角红色数字角标 = 在播路数（N≥1 显示、0 隐藏）。
+ */
+const showPlayMenu = computed(() => config.values['player.window_mode'] === 'embed');
+const playingCount = computed(() => player.tabs.length);
+
+/** 播放页（/watch）高亮「播放」；其余按路由 */
 const activeName = computed(() =>
-  route.name === 'watch' ? player.sourceMenu : String(route.name ?? ''),
+  route.name === 'watch' ? 'play' : String(route.name ?? ''),
 );
 
-/**
- * 菜单点击：双栏播放态下不跳转路由，直接切换左栏内容（保持播放与双栏）；
- * 其余情况正常导航。使用 button 承载（无 href，避免锚点默认行为干扰 hash 路由）。
- */
 function onNav(item: { name: string; to: string }): void {
-  if (route.name === 'watch' && player.contentPanelVisible) {
-    player.setPanelMenu(item.name);
+  if (item.name === 'play') {
+    const target = player.current ?? player.tabs[0];
+    if (target) {
+      player.activateTab(target);
+    } else {
+      void router.push({ name: 'watch' });
+    }
     return;
   }
   void router.push(item.to);
+}
+
+function onPlayClick(): void {
+  onNav({ name: 'play', to: '/watch' });
 }
 </script>
 
@@ -48,6 +62,20 @@ function onNav(item: { name: string; to: string }): void {
     >
       <SideIcon :name="item.icon" />
       <span>{{ item.label }}</span>
+    </button>
+
+    <button
+      v-if="showPlayMenu"
+      class="nav-item"
+      :class="{ active: activeName === 'play' }"
+      type="button"
+      @click="onPlayClick"
+    >
+      <span class="icon-wrap">
+        <SideIcon name="play" />
+        <span v-if="playingCount > 0" class="badge">{{ playingCount > 99 ? '99+' : playingCount }}</span>
+      </span>
+      <span>播放</span>
     </button>
 
     <div class="spacer" />
@@ -111,6 +139,32 @@ function onNav(item: { name: string; to: string }): void {
 
 .nav-item.refresh {
   cursor: default;
+}
+
+.icon-wrap {
+  position: relative;
+  display: flex;
+  width: 26px;
+  height: 26px;
+}
+
+/* 播放角标：红底白字 + 侧栏底色键线圈（Material 角标规范） */
+.badge {
+  position: absolute;
+  top: -6px;
+  right: -11px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #e3474f;
+  border: 2px solid var(--color-sidebar);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 12px;
+  text-align: center;
+  box-sizing: border-box;
 }
 
 .spacer {

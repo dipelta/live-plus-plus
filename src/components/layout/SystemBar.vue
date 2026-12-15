@@ -10,13 +10,10 @@ const player = usePlayerStore();
 const isPlayerWindow = computed(() => route.query.window === 'player');
 const playerTitle = computed(() => String(route.query.title ?? ''));
 /**
- * 播放页系统栏内容随形态切换（02/03 稿）：
- * - 双栏（平台内容展开）→ 平台 Tab（斗鱼/哔哩哔哩/虎牙）
- * - 满窗播放（平台内容收起）→ 主播多标签
- * 独立播放窗：抽屉按钮 + 居中主播 · 房间名（05 稿）
+ * 播放页系统栏（60 稿）：抽屉按钮已随双栏交互废弃移除；
+ * 嵌入播放 = 主播多标签；独立播放窗 = 居中主播 · 房间名（62 稿）。
  */
 const isWatch = computed(() => route.name === 'watch');
-const showRoomTabs = computed(() => isWatch.value && !player.contentPanelVisible);
 
 const platforms = ['斗鱼', '哔哩哔哩', '虎牙'] as const;
 const activePlatform = ref<(typeof platforms)[number]>('斗鱼');
@@ -98,39 +95,14 @@ function onDblClick(e: MouseEvent): void {
     @pointercancel="endDrag"
     @dblclick="onDblClick"
   >
-    <!-- 独立播放窗：抽屉按钮 + 居中主播 · 房间名（05 稿，支持双栏） -->
+    <!-- 独立播放窗：居中主播 · 房间名（62 稿） -->
     <template v-if="isPlayerWindow">
       <div class="player-title">{{ playerTitle }}</div>
-      <button
-        class="drawer"
-        :class="{ active: player.contentPanelVisible }"
-        data-nodrag
-        :aria-label="player.contentPanelVisible ? '收起平台内容' : '展开平台内容'"
-        @click="player.toggleContentPanel()"
-      >
-        <svg width="16" height="16" viewBox="0 0 24 24">
-          <rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2" />
-          <line x1="9" y1="4" x2="9" y2="20" stroke="currentColor" stroke-width="2" />
-        </svg>
-      </button>
     </template>
 
-    <!-- 播放页：抽屉按钮 + 内容随形态切换（双栏=平台 Tab / 满窗=主播多标签） -->
+    <!-- 播放页：主播多标签（60 稿） -->
     <template v-else-if="isWatch">
-      <button
-        class="drawer"
-        :class="{ active: player.contentPanelVisible }"
-        data-nodrag
-        :aria-label="player.contentPanelVisible ? '收起平台内容' : '展开平台内容'"
-        @click="player.toggleContentPanel()"
-      >
-        <svg width="16" height="16" viewBox="0 0 24 24">
-          <rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2" />
-          <line x1="9" y1="4" x2="9" y2="20" stroke="currentColor" stroke-width="2" />
-        </svg>
-      </button>
-
-      <div v-if="showRoomTabs" class="tabs room-tabs">
+      <div class="tabs room-tabs">
         <button
           v-for="tab in player.tabs"
           :key="tab.roomId"
@@ -141,18 +113,6 @@ function onDblClick(e: MouseEvent): void {
         >
           <span class="tab-title">{{ tab.title }}</span>
           <span class="tab-close" @click.stop="player.closeTab(tab)">×</span>
-        </button>
-      </div>
-      <div v-else class="tabs">
-        <button
-          v-for="p in platforms"
-          :key="p"
-          class="tab"
-          :class="{ active: activePlatform === p }"
-          data-nodrag
-          @click="activePlatform = p"
-        >
-          {{ p }}
         </button>
       </div>
     </template>
@@ -230,24 +190,6 @@ function onDblClick(e: MouseEvent): void {
   font-size: 16px;
   font-weight: 700;
   color: var(--color-text-1);
-}
-
-.drawer {
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 6px;
-  background: none;
-  color: var(--color-text-2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.drawer.active {
-  color: var(--color-accent);
 }
 
 .tabs {
