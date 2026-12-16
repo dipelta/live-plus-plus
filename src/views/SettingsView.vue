@@ -179,7 +179,7 @@ function jumpTo(id: string): void {
               <span v-else class="status">未绑定</span>
               <button
                 v-if="p.bound"
-                class="btn"
+                class="btn sync"
                 :disabled="p.syncing"
                 @click="platformSync.sync(p.id)"
               >
@@ -187,8 +187,8 @@ function jumpTo(id: string): void {
               </button>
               <button
                 v-if="p.bound"
-                class="btn"
-                :class="{ warn: confirmUnbindId === p.id }"
+                class="btn unbind"
+                :class="{ confirm: confirmUnbindId === p.id }"
                 :disabled="p.syncing"
                 @click="onUnbind(p.id)"
               >
@@ -462,9 +462,22 @@ h2 {
   color: #fff;
 }
 
-.btn.warn {
-  border-color: #e34d59;
-  color: #e34d59;
+/* 同步：蓝（设计系源按钮蓝 #347ED3） */
+.btn.sync {
+  border: none;
+  background: #347ed3;
+  color: #fff;
+}
+
+/* 解绑：红（错误红 #E34D59），确认态加深 */
+.btn.unbind {
+  border: none;
+  background: #e34d59;
+  color: #fff;
+}
+
+.btn.unbind.confirm {
+  background: #c73842;
 }
 
 /* 单选（16 圆点：选中橙环+橙点嵌套 / 未选中灰环） */
