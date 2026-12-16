@@ -31,6 +31,7 @@ const liveApi: LiveApi = {
   platform: {
     login: (id: PlatformId) => ipcRenderer.invoke(IPC.PLATFORM_LOGIN, id),
     isBound: (id: PlatformId) => ipcRenderer.invoke(IPC.PLATFORM_IS_BOUND, id),
+    unbind: (id: PlatformId) => ipcRenderer.invoke(IPC.PLATFORM_UNBIND, id),
   },
   config: {
     get: <K extends ConfigKey>(key: K) => ipcRenderer.invoke(IPC.CONFIG_GET, key),

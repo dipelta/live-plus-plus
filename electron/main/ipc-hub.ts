@@ -9,7 +9,7 @@ import {
 import type { ConfigKey, ConfigSchema } from '../../src/config/keys';
 import { configStore } from '../services/store';
 import { checkForUpdates } from '../services/updater';
-import { isPlatformBound, openPlatformLogin } from '../services/platform-auth';
+import { isPlatformBound, openPlatformLogin, unbindPlatform } from '../services/platform-auth';
 import { WindowManager } from './window';
 
 /** 类型化 IPC 分发：所有通道在此集中注册 */
@@ -73,6 +73,10 @@ export function registerIpcHandlers(): void {
 
   ipcMain.handle(IPC.PLATFORM_IS_BOUND, (_e, id: PlatformId) => {
     return isPlatformBound(id);
+  });
+
+  ipcMain.handle(IPC.PLATFORM_UNBIND, (_e, id: PlatformId) => {
+    return unbindPlatform(id);
   });
 
   // —— 应用信息 ——

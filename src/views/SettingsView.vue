@@ -60,6 +60,24 @@ async function onBind(id: 'douyu' | 'bilibili' | 'huya'): Promise<void> {
   if (err) showToast(err);
 }
 
+/** 解绑：两段式确认（3s 内再点一次执行，否则复位）防误触 */
+const confirmUnbindId = ref<string | null>(null);
+let confirmTimer: ReturnType<typeof setTimeout> | undefined;
+
+function onUnbind(id: 'douyu' | 'bilibili' | 'huya'): void {
+  if (confirmUnbindId.value !== id) {
+    confirmUnbindId.value = id;
+    clearTimeout(confirmTimer);
+    confirmTimer = setTimeout(() => {
+      confirmUnbindId.value = null;
+    }, 3000);
+    return;
+  }
+  clearTimeout(confirmTimer);
+  confirmUnbindId.value = null;
+  void platformSync.unbind(id).then(() => showToast('已解绑'));
+}
+
 function checkUpdate(): void {
   if (updateState.value === 'checking') return;
   updateState.value = 'checking';
@@ -167,7 +185,16 @@ function jumpTo(id: string): void {
               >
                 同步
               </button>
-              <button v-else class="btn primary" :disabled="p.binding" @click="onBind(p.id)">
+              <button
+                v-if="p.bound"
+                class="btn"
+                :class="{ warn: confirmUnbindId === p.id }"
+                :disabled="p.syncing"
+                @click="onUnbind(p.id)"
+              >
+                {{ confirmUnbindId === p.id ? '确认解绑' : '解绑' }}
+              </button>
+              <button v-if="!p.bound" class="btn primary" :disabled="p.binding" @click="onBind(p.id)">
                 {{ p.binding ? '登录中…' : '绑定' }}
               </button>
             </div>
@@ -433,6 +460,11 @@ h2 {
   border: none;
   background: var(--color-accent);
   color: #fff;
+}
+
+.btn.warn {
+  border-color: #e34d59;
+  color: #e34d59;
 }
 
 /* 单选（16 圆点：选中橙环+橙点嵌套 / 未选中灰环） */

@@ -44,6 +44,7 @@ export const IPC = {
   PLAYER_OPEN_WINDOW: 'player:open-window',
   PLATFORM_LOGIN: 'platform:login',
   PLATFORM_IS_BOUND: 'platform:is-bound',
+  PLATFORM_UNBIND: 'platform:unbind',
   CONFIG_GET: 'config:get',
   CONFIG_SET: 'config:set',
   CONFIG_GET_ALL: 'config:get-all',
@@ -82,6 +83,8 @@ export interface LiveApi {
     /** 弹出平台登录窗，登录成功后抓取 cookie（取消=cancelled） */
     login(id: PlatformId): Promise<PlatformLoginResult>;
     isBound(id: PlatformId): Promise<boolean>;
+    /** 解绑：清除持久化 cookie 与会话登录态 */
+    unbind(id: PlatformId): Promise<void>;
   };
   updater: {
     check(): Promise<{ updateAvailable: boolean; version?: string }>;

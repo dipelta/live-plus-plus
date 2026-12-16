@@ -72,6 +72,19 @@ export function isPlatformBound(id: PlatformId): boolean {
   return Boolean(platformAuthStore.get(id));
 }
 
+/** 解绑：清除持久化 cookie 并移除会话中该平台域的全部 cookie（登录态彻底失效） */
+export async function unbindPlatform(id: PlatformId): Promise<void> {
+  platformAuthStore.set(id, null);
+  const spec = PLATFORM_AUTH[id];
+  const cookies = await session.defaultSession.cookies.get({});
+  const scoped = cookies.filter((c) => spec.domains.some((d) => inDomain(c.domain ?? '', d)));
+  for (const c of scoped) {
+    const host = (c.domain ?? '').replace(/^\./, '');
+    await session.defaultSession.cookies.remove(`https://${host}${c.path ?? '/'}`, c.name);
+  }
+  log.info('platform unbound:', id, ', cleared cookies =', scoped.length);
+}
+
 function inDomain(cookieDomain: string, suffix: string): boolean {
   return cookieDomain === suffix.replace(/^\./, '') || cookieDomain.endsWith(suffix);
 }

@@ -89,6 +89,16 @@ export const usePlatformSyncStore = defineStore('platformSync', () => {
     }
   }
 
+  /** 解绑：主进程清 cookie（持久化+会话），本地状态归零 */
+  async function unbind(id: PlatformId): Promise<void> {
+    const p = platforms.value.find((x) => x.id === id);
+    if (!p || !p.bound) return;
+    await liveApi.platform.unbind(id);
+    p.bound = false;
+    p.lastSync = null;
+    p.syncing = false;
+  }
+
   /** 同步（本地模拟，待接 Go 服务端上传/拉取关注数据） */
   function sync(id: PlatformId): void {
     const p = platforms.value.find((x) => x.id === id);
@@ -100,5 +110,5 @@ export const usePlatformSyncStore = defineStore('platformSync', () => {
     }, 900);
   }
 
-  return { platforms, hydrate, bind, sync };
+  return { platforms, hydrate, bind, unbind, sync };
 });
