@@ -25,6 +25,14 @@ export interface PlayerWindowRequest {
   title: string;
 }
 
+export type PlatformId = 'douyu' | 'bilibili' | 'huya';
+
+export interface PlatformLoginResult {
+  ok: boolean;
+  cancelled?: boolean;
+  cookieCount?: number;
+}
+
 export const IPC = {
   WIN_MINIMIZE: 'win:minimize',
   WIN_TOGGLE_MAXIMIZE: 'win:toggle-maximize',
@@ -34,6 +42,8 @@ export const IPC = {
   WIN_DRAG_MOVE: 'win:drag-move',
   WIN_DRAG_END: 'win:drag-end',
   PLAYER_OPEN_WINDOW: 'player:open-window',
+  PLATFORM_LOGIN: 'platform:login',
+  PLATFORM_IS_BOUND: 'platform:is-bound',
   CONFIG_GET: 'config:get',
   CONFIG_SET: 'config:set',
   CONFIG_GET_ALL: 'config:get-all',
@@ -67,6 +77,11 @@ export interface LiveApi {
   };
   player: {
     openWindow(room: PlayerWindowRequest): Promise<void>;
+  };
+  platform: {
+    /** 弹出平台登录窗，登录成功后抓取 cookie（取消=cancelled） */
+    login(id: PlatformId): Promise<PlatformLoginResult>;
+    isBound(id: PlatformId): Promise<boolean>;
   };
   updater: {
     check(): Promise<{ updateAvailable: boolean; version?: string }>;

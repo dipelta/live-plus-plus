@@ -1,5 +1,10 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import { IPC, type LiveApi, type PlayerWindowRequest } from '../../src/ipc/contract';
+import {
+  IPC,
+  type LiveApi,
+  type PlatformId,
+  type PlayerWindowRequest,
+} from '../../src/ipc/contract';
 import type { ConfigKey, ConfigSchema } from '../../src/config/keys';
 
 /** 白名单 API：渲染层仅可触达此对象 */
@@ -22,6 +27,10 @@ const liveApi: LiveApi = {
   },
   player: {
     openWindow: (room: PlayerWindowRequest) => ipcRenderer.invoke(IPC.PLAYER_OPEN_WINDOW, room),
+  },
+  platform: {
+    login: (id: PlatformId) => ipcRenderer.invoke(IPC.PLATFORM_LOGIN, id),
+    isBound: (id: PlatformId) => ipcRenderer.invoke(IPC.PLATFORM_IS_BOUND, id),
   },
   config: {
     get: <K extends ConfigKey>(key: K) => ipcRenderer.invoke(IPC.CONFIG_GET, key),

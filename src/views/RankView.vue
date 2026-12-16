@@ -13,6 +13,7 @@ const player = usePlayerStore();
 /** 面包屑路径：[] = 全部分区；[游戏] = 下钻；[游戏, 英雄联盟] = 子分区筛选 */
 const path = ref<string[]>([]);
 const loading = ref(false);
+const selectedId = ref('');
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 const chips = computed(() =>
@@ -48,6 +49,7 @@ function reload(): void {
 
 function selectChip(c: string): void {
   path.value = path.value.length === 0 ? [c] : [path.value[0], c];
+  selectedId.value = '';
 }
 
 function goBack(): void {
@@ -106,13 +108,15 @@ const skeletonRows = computed(() => Array.from({ length: 8 }));
       </div>
     </div>
 
-    <!-- 20/21 稿：榜单 -->
+    <!-- 20/21 稿：榜单（行点击=选中整行背景色，不播放） -->
     <div v-else class="board">
       <RankRow
         v-for="(room, i) in board"
         :key="room.platform + room.roomId"
         :room="room"
         :rank="i + 1"
+        :selected="selectedId === room.platform + room.roomId"
+        @select="selectedId = room.platform + room.roomId"
         @open="player.openRoom(room)"
         @toggle-follow="follow.toggle(room.roomId)"
       />

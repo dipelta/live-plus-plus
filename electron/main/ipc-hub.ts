@@ -1,9 +1,15 @@
 import { ipcMain, app } from 'electron';
 import log from 'electron-log';
-import { IPC, type AppInfo, type PlayerWindowRequest } from '../../src/ipc/contract';
+import {
+  IPC,
+  type AppInfo,
+  type PlatformId,
+  type PlayerWindowRequest,
+} from '../../src/ipc/contract';
 import type { ConfigKey, ConfigSchema } from '../../src/config/keys';
 import { configStore } from '../services/store';
 import { checkForUpdates } from '../services/updater';
+import { isPlatformBound, openPlatformLogin } from '../services/platform-auth';
 import { WindowManager } from './window';
 
 /** 类型化 IPC 分发：所有通道在此集中注册 */
@@ -58,6 +64,15 @@ export function registerIpcHandlers(): void {
   // —— 播放窗口（FR-05-6 多窗口）——
   ipcMain.handle(IPC.PLAYER_OPEN_WINDOW, (_e, room: PlayerWindowRequest) => {
     WindowManager.createPlayerWindow(room);
+  });
+
+  // —— 平台绑定（FR-11-2）：登录窗取 cookie ——
+  ipcMain.handle(IPC.PLATFORM_LOGIN, (_e, id: PlatformId) => {
+    return openPlatformLogin(id);
+  });
+
+  ipcMain.handle(IPC.PLATFORM_IS_BOUND, (_e, id: PlatformId) => {
+    return isPlatformBound(id);
   });
 
   // —— 应用信息 ——

@@ -51,7 +51,14 @@ onMounted(async () => {
   const ymd = `${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}`;
   buildDate.value = ymd;
   clientCode.value = `LP-WIN-${ymd}-${Math.random().toString(16).slice(2, 6).toUpperCase()}`;
+  void platformSync.hydrate();
 });
+
+/** 绑定：弹出平台官网登录页取 cookie（失败/取消提示） */
+async function onBind(id: 'douyu' | 'bilibili' | 'huya'): Promise<void> {
+  const err = await platformSync.bind(id);
+  if (err) showToast(err);
+}
 
 function checkUpdate(): void {
   if (updateState.value === 'checking') return;
@@ -160,7 +167,9 @@ function jumpTo(id: string): void {
               >
                 同步
               </button>
-              <button v-else class="btn primary" @click="platformSync.bind(p.id)">绑定</button>
+              <button v-else class="btn primary" :disabled="p.binding" @click="onBind(p.id)">
+                {{ p.binding ? '登录中…' : '绑定' }}
+              </button>
             </div>
           </div>
         </div>

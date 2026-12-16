@@ -12,27 +12,18 @@ const player = usePlayerStore();
 const query = ref('');
 const state = ref<'idle' | 'loading' | 'results' | 'empty'>('idle');
 const results = ref<Room[]>([]);
+/** 结果提示（如「暂无搜索结果」）长期显示，直到下次搜索更新 */
 const hint = ref('');
 let timer: ReturnType<typeof setTimeout> | undefined;
-let hintTimer: ReturnType<typeof setTimeout> | undefined;
-
-function showHint(text: string): void {
-  hint.value = text;
-  clearTimeout(hintTimer);
-  hintTimer = setTimeout(() => {
-    hint.value = '';
-  }, 2000);
-}
 
 function search(): void {
   const q = query.value.trim();
   if (!q) {
     state.value = 'idle';
     results.value = [];
-    showHint('请输入主播名称、房间号或分类关键字');
+    hint.value = '请输入主播名称、房间号或分类关键字';
     return;
   }
-  hint.value = '';
   state.value = 'loading';
   clearTimeout(timer);
   timer = setTimeout(() => {
@@ -45,7 +36,7 @@ function search(): void {
     ).map((r) => ({ ...r, followed: follow.isFollowed(r.roomId) }));
     results.value = hit;
     state.value = hit.length ? 'results' : 'empty';
-    showHint(hit.length ? `找到 ${hit.length} 个相关直播间` : '未找到相关结果');
+    hint.value = hit.length ? `找到 ${hit.length} 个相关直播间` : '暂无搜索结果';
   }, 300);
 }
 
@@ -165,6 +156,15 @@ const skeletonCards = computed(() => Array.from({ length: 6 }));
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
+  transition: background 0.15s;
+}
+
+.search-btn:hover:not(:disabled) {
+  background: #f2704a;
+}
+
+.search-btn:active:not(:disabled) {
+  background: #e55f3c;
 }
 
 .search-btn:disabled {

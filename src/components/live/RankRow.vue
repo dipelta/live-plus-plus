@@ -3,8 +3,8 @@ import { computed } from 'vue';
 import type { Room } from '@/mock/rooms';
 import avatarUrl from '@/assets/avatar.png';
 
-const props = defineProps<{ room: Room; rank: number }>();
-const emit = defineEmits<{ open: []; toggleFollow: [] }>();
+const props = defineProps<{ room: Room; rank: number; selected?: boolean }>();
+const emit = defineEmits<{ open: []; select: []; toggleFollow: [] }>();
 
 /** 名次字号阶梯（20 稿）：1 名 24 / 2 名 20 / 3 名 18 / 4~10 名 15 / 11+ 名 13 */
 const rankStyle = computed(() => {
@@ -22,7 +22,8 @@ const factor = computed(() => FACTORS[props.rank - 1] ?? 0.1);
 </script>
 
 <template>
-  <div class="rank-row" @click="emit('open')">
+  <!-- 行点击=选中（整行背景色变化，不触发播放）；播放仅由绿播放按钮触发 -->
+  <div class="rank-row" :class="{ selected }" @click="emit('select')">
     <span class="rank-no" :style="rankStyle">{{ rank }}</span>
     <img class="avatar" :src="avatarUrl" :alt="room.anchorName" />
     <div class="names">
@@ -62,6 +63,7 @@ const factor = computed(() => FACTORS[props.rank - 1] ?? 0.1);
   align-items: center;
   gap: 12px;
   height: 56px;
+  padding: 0 var(--space-page);
   background: var(--color-surface);
   cursor: pointer;
   user-select: none;
@@ -69,6 +71,11 @@ const factor = computed(() => FACTORS[props.rank - 1] ?? 0.1);
 
 .rank-row:hover {
   background: var(--color-surface-2);
+}
+
+/* 选中：整行背景色变化（满宽，与分割线同宽） */
+.rank-row.selected {
+  background: var(--color-accent-soft);
 }
 
 .rank-no {

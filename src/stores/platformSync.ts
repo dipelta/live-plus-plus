@@ -1,7 +1,9 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
+import { liveApi } from '@/ipc/client';
+import type { PlatformId } from '@/ipc/contract';
 
-export type PlatformId = 'douyu' | 'bilibili' | 'huya';
+export type { PlatformId };
 
 export interface PlatformSyncItem {
   id: PlatformId;
@@ -11,9 +13,10 @@ export interface PlatformSyncItem {
   icon: string;
   brand: string;
   bound: boolean;
-  /** 上次同步时间 'MM-DD HH:mm'；null = 绑定后尚未同步 */
+  /** 上次同步时间 'MM-DD HH:mm'；null = 尚未同步 */
   lastSync: string | null;
   syncing: boolean;
+  binding: boolean;
 }
 
 function stamp(d = new Date()): string {
@@ -23,8 +26,9 @@ function stamp(d = new Date()): string {
 
 /**
  * 平台数据同步（FR-11-2）：3 平台关注主播数据同步。
- * 当前为前端 mock（绑定/同步为本地模拟），供同步流程 UI 测试；
- * 后续接入时以 IPC 真实实现替换 bind()/sync() 内部逻辑，状态结构保持不变。
+ * - 绑定：真实流程——弹出平台官网登录页，登录成功抓取 cookie（platform-auth 服务持久化）；
+ *   **默认全部未绑定**，绑定态以主进程 cookie 持久化为准（启动时校验）。
+ * - 同步：cookie 抓取已接入，主播数据上传/拉取待接 Go 服务端，当前本地模拟。
  */
 export const usePlatformSyncStore = defineStore('platformSync', () => {
   const platforms = ref<PlatformSyncItem[]>([
@@ -33,9 +37,10 @@ export const usePlatformSyncStore = defineStore('platformSync', () => {
       name: '斗鱼平台绑定',
       icon: '斗',
       brand: '#FA6E1F',
-      bound: true,
-      lastSync: '12-11 09:20',
+      bound: false,
+      lastSync: null,
       syncing: false,
+      binding: false,
     },
     {
       id: 'bilibili',
@@ -45,25 +50,46 @@ export const usePlatformSyncStore = defineStore('platformSync', () => {
       bound: false,
       lastSync: null,
       syncing: false,
+      binding: false,
     },
     {
       id: 'huya',
       name: '虎牙平台绑定',
       icon: '虎',
       brand: '#FF8200',
-      bound: true,
-      lastSync: '12-10 21:05',
+      bound: false,
+      lastSync: null,
       syncing: false,
+      binding: false,
     },
   ]);
 
-  function bind(id: PlatformId): void {
-    const p = platforms.value.find((x) => x.id === id);
-    if (!p) return;
-    p.bound = true;
-    p.lastSync = null;
+  /** 启动时以主进程 cookie 持久化校验绑定态 */
+  async function hydrate(): Promise<void> {
+    for (const p of platforms.value) {
+      p.bound = await liveApi.platform.isBound(p.id);
+    }
   }
 
+  /** 弹出平台登录窗取 cookie；返回错误消息（null=成功） */
+  async function bind(id: PlatformId): Promise<string | null> {
+    const p = platforms.value.find((x) => x.id === id);
+    if (!p || p.binding) return null;
+    p.binding = true;
+    try {
+      const res = await liveApi.platform.login(id);
+      if (res.ok) {
+        p.bound = true;
+        p.lastSync = null;
+        return null;
+      }
+      return res.cancelled ? '已取消绑定' : '绑定失败，请重试';
+    } finally {
+      p.binding = false;
+    }
+  }
+
+  /** 同步（本地模拟，待接 Go 服务端上传/拉取关注数据） */
   function sync(id: PlatformId): void {
     const p = platforms.value.find((x) => x.id === id);
     if (!p || p.syncing) return;
@@ -74,5 +100,5 @@ export const usePlatformSyncStore = defineStore('platformSync', () => {
     }, 900);
   }
 
-  return { platforms, bind, sync };
+  return { platforms, hydrate, bind, sync };
 });

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { liveApi } from '@/ipc/client';
 import { usePlayerStore } from '@/stores/player';
@@ -30,10 +30,12 @@ onMounted(() => {
   unsubscribe = liveApi.win.onMaximizedChange((v) => {
     maximized.value = v;
   });
+  window.addEventListener('resize', updateTabsScroll);
 });
 
 onUnmounted(() => {
   unsubscribe?.();
+  window.removeEventListener('resize', updateTabsScroll);
 });
 
 /* —— 窗口交互：手动拖拽（位移阈值后才启拖，保证单击不误触）+ 双击最大化/还原 —— */
@@ -83,6 +85,92 @@ function onDblClick(e: MouseEvent): void {
   if (isInteractive(e.target)) return;
   void liveApi.win.toggleMaximize();
 }
+
+/* —— 多标签溢出滚动：左右箭头 + 鼠标拖拽滑动 —— */
+const tabsEl = ref<HTMLElement | null>(null);
+const tabsOverflow = ref(false);
+const canScrollLeft = ref(false);
+const canScrollRight = ref(false);
+
+function updateTabsScroll(): void {
+  const el = tabsEl.value;
+  if (!el) return;
+  tabsOverflow.value = el.scrollWidth > el.clientWidth + 1;
+  canScrollLeft.value = el.scrollLeft > 0;
+  canScrollRight.value = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+}
+
+function scrollTabs(dir: number): void {
+  const el = tabsEl.value;
+  if (!el) return;
+  el.scrollBy({ left: dir * 180, behavior: 'smooth' });
+}
+
+let tabDragging = false;
+const tabDragMoved = ref(false);
+let tabDragX = 0;
+let tabDragScroll = 0;
+
+function onTabStripDown(e: PointerEvent): void {
+  if (e.button !== 0) return;
+  const el = tabsEl.value;
+  if (!el) return;
+  tabDragging = true;
+  tabDragMoved.value = false;
+  tabDragX = e.clientX;
+  tabDragScroll = el.scrollLeft;
+  el.setPointerCapture(e.pointerId);
+}
+
+function onTabStripMove(e: PointerEvent): void {
+  if (!tabDragging) return;
+  const dx = e.clientX - tabDragX;
+  if (!tabDragMoved.value && Math.abs(dx) < 4) return;
+  tabDragMoved.value = true;
+  const el = tabsEl.value;
+  if (el) el.scrollLeft = tabDragScroll - dx;
+}
+
+function onTabStripUp(e: PointerEvent): void {
+  if (!tabDragging) return;
+  tabDragging = false;
+  tabsEl.value?.releasePointerCapture(e.pointerId);
+}
+
+/** 拖拽结束后抑制紧随的 click（避免误切标签） */
+function onTabStripClick(e: MouseEvent): void {
+  if (tabDragMoved.value) {
+    e.stopPropagation();
+    e.preventDefault();
+    tabDragMoved.value = false;
+  }
+}
+
+watch(
+  () => player.tabs.length,
+  async () => {
+    await nextTick();
+    updateTabsScroll();
+  },
+);
+
+watch(
+  () => player.current?.roomId,
+  async () => {
+    await nextTick();
+    updateTabsScroll();
+    tabsEl.value
+      ?.querySelector<HTMLElement>('.room-tab.active')
+      ?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  },
+);
+
+watch(isWatch, async (v) => {
+  if (v) {
+    await nextTick();
+    updateTabsScroll();
+  }
+});
 </script>
 
 <template>
@@ -100,9 +188,32 @@ function onDblClick(e: MouseEvent): void {
       <div class="player-title">{{ playerTitle }}</div>
     </template>
 
-    <!-- 播放页：主播多标签（60 稿） -->
+    <!-- 播放页：主播多标签（60 稿）——溢出时左右箭头 + 鼠标拖拽横向滑动 -->
     <template v-else-if="isWatch">
-      <div class="tabs room-tabs">
+      <button
+        v-if="tabsOverflow"
+        class="tab-arrow"
+        :disabled="!canScrollLeft"
+        data-nodrag
+        aria-label="向左滚动标签"
+        @click="scrollTabs(-1)"
+      >
+        <svg width="12" height="12" viewBox="0 0 24 24">
+          <path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z" fill="currentColor" />
+        </svg>
+      </button>
+      <div
+        ref="tabsEl"
+        class="tabs room-tabs"
+        :class="{ dragging: tabDragMoved }"
+        data-nodrag
+        @scroll="updateTabsScroll"
+        @pointerdown="onTabStripDown"
+        @pointermove="onTabStripMove"
+        @pointerup="onTabStripUp"
+        @pointercancel="onTabStripUp"
+        @click.capture="onTabStripClick"
+      >
         <button
           v-for="tab in player.tabs"
           :key="tab.roomId"
@@ -115,6 +226,18 @@ function onDblClick(e: MouseEvent): void {
           <span class="tab-close" @click.stop="player.closeTab(tab)">×</span>
         </button>
       </div>
+      <button
+        v-if="tabsOverflow"
+        class="tab-arrow"
+        :disabled="!canScrollRight"
+        data-nodrag
+        aria-label="向右滚动标签"
+        @click="scrollTabs(1)"
+      >
+        <svg width="12" height="12" viewBox="0 0 24 24">
+          <path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z" fill="currentColor" />
+        </svg>
+      </button>
     </template>
 
     <!-- 常规页：设置页=页面标题；其余=平台 Tab -->
@@ -226,11 +349,49 @@ function onDblClick(e: MouseEvent): void {
   background: var(--color-accent);
 }
 
-/* 主播多标签（03 稿） */
+/* 主播多标签（03 稿）：溢出横向滚动（滚动条隐藏），拖拽滑动 */
 .room-tabs {
   gap: 8px;
   min-width: 0;
-  overflow: hidden;
+  flex: 1;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  cursor: grab;
+}
+
+.room-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.room-tabs.dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.tab-arrow {
+  width: 20px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--color-text-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.tab-arrow:hover:not(:disabled) {
+  background: var(--color-surface-2);
+  color: var(--color-text-1);
+}
+
+.tab-arrow:disabled {
+  color: var(--color-border);
+  cursor: default;
 }
 
 .room-tab {
