@@ -35,7 +35,8 @@ const PLATFORM_AUTH: Record<PlatformId, PlatformAuthSpec> = {
     loginUrl: 'https://aq.huya.com/p/udb_login.html',
     domains: ['.huya.com'],
     authCookies: ['udb_l'],
-    winSize: { width: 420, height: 640 },
+    // 弹窗内容天然尺寸（左扫码栏 292 + 右表单 420，border-box；过窄会把 JS 渲染内容挤出可视区）
+    winSize: { width: 720, height: 520 },
   },
 };
 
@@ -68,6 +69,22 @@ export function openPlatformLogin(id: PlatformId): Promise<PlatformLoginResult> 
       autoHideMenuBar: true,
     });
     let done = false;
+
+    // 剥离 Electron/应用标识（部分站点脚本对非浏览器 UA 降级/不渲染）
+    win.webContents.setUserAgent(
+      win.webContents
+        .getUserAgent()
+        .replace(/\sElectron\/\S+/, '')
+        .replace(/\slive-plus-plus\/\S+/, ''),
+    );
+
+    // 诊断日志：登录窗脚本报错/加载失败时可在日志中取证
+    win.webContents.on('console-message', (_e, _level, message) => {
+      log.debug(`[login-win ${id}]`, message);
+    });
+    win.webContents.on('did-fail-load', (_e, code, desc, url) => {
+      log.warn(`[login-win ${id}] did-fail-load:`, code, desc, url);
+    });
 
     function finish(result: PlatformLoginResult): void {
       if (done) return;
