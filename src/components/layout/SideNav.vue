@@ -148,21 +148,22 @@ function onPlayClick(): void {
   height: 26px;
 }
 
-/* 播放角标：红底白字 + 侧栏底色键线圈（Material 角标规范） */
+/* 播放角标（Figma 角标规范）：16 圆 #E3474F 红底 + 白字 10 Bold + 2px #2E2E2E 外描边键线圈，
+   左上角钉在图标盒 (17,-6) 顶点（压住图标右上角） */
 .badge {
   position: absolute;
+  left: 17px;
   top: -6px;
-  right: -11px;
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
   border-radius: 8px;
   background: #e3474f;
-  border: 2px solid var(--color-sidebar);
+  box-shadow: 0 0 0 2px #2e2e2e;
   color: #fff;
   font-size: 10px;
   font-weight: 700;
-  line-height: 12px;
+  line-height: 16px;
   text-align: center;
   box-sizing: border-box;
 }
