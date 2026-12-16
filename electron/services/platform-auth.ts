@@ -13,6 +13,8 @@ interface PlatformAuthSpec {
   authCookies: string[];
   /** 登录窗尺寸（弹窗型登录页用量体小窗，缺省 1024×720） */
   winSize?: { width: number; height: number };
+  /** 页面加载后执行的初始化脚本（如模拟 iframe 父页下发配置消息） */
+  initJs?: string;
 }
 
 /** 平台登录（FR-11-2 绑定）：弹出平台官网登录页，登录成功后抓取 cookie */
@@ -30,13 +32,18 @@ const PLATFORM_AUTH: Record<PlatformId, PlatformAuthSpec> = {
     authCookies: ['SESSDATA'],
   },
   huya: {
-    // 虎牙无独立登录页：此 URL 即首页登录弹窗的 iframe 内容页，小窗加载=只显示弹窗部分
+    // 虎牙无独立登录页：此 URL 即首页登录弹窗的 iframe 内容页，小窗加载=只显示弹窗部分。
+    // 该页是纯 iframe 子页：加载后向父页报到（_loginPageOnload），等父页 postMessage 下发
+    // {origin:"udbSdkWeb", opt, fnName} 才初始化 SDK 并渲染表单——独立加载没有父页会永远空白，
+    // 故页面加载后自补这条父页消息（embedDom 隐藏自带关闭按钮，窗口即弹窗本体）。
     name: '虎牙',
     loginUrl: 'https://aq.huya.com/p/udb_login.html',
     domains: ['.huya.com'],
     authCookies: ['udb_l'],
-    // 弹窗内容天然尺寸（左扫码栏 292 + 右表单 420，border-box；过窄会把 JS 渲染内容挤出可视区）
-    winSize: { width: 720, height: 520 },
+    // 弹窗内容天然尺寸（页面自带 _setLayerStyle 口径 712×410）
+    winSize: { width: 712, height: 410 },
+    initJs:
+      'window.postMessage(JSON.stringify({origin:"udbSdkWeb",opt:{embedDom:true},fnName:"login"}),"*")',
   },
 };
 
@@ -122,6 +129,13 @@ export function openPlatformLogin(id: PlatformId): Promise<PlatformLoginResult> 
 
     const poll = setInterval(() => void check(), 1000);
     win.on('closed', () => finish({ ok: false, cancelled: true }));
+    win.webContents.on('did-finish-load', () => {
+      if (spec.initJs) {
+        void win.webContents.executeJavaScript(spec.initJs).catch((err) => {
+          log.warn(`[login-win ${id}] initJs failed`, err);
+        });
+      }
+    });
     void win.loadURL(spec.loginUrl);
   });
 }
