@@ -69,6 +69,9 @@ export function openPlatformLogin(id: PlatformId): Promise<PlatformLoginResult> 
       autoHideMenuBar: true,
     });
     let done = false;
+    log.info(
+      `login window opened: ${id} (${spec.loginUrl}, ${spec.winSize?.width ?? 1024}x${spec.winSize?.height ?? 720})`,
+    );
 
     // 剥离 Electron/应用标识（部分站点脚本对非浏览器 UA 降级/不渲染）
     win.webContents.setUserAgent(
@@ -91,6 +94,10 @@ export function openPlatformLogin(id: PlatformId): Promise<PlatformLoginResult> 
       done = true;
       clearInterval(poll);
       if (!win.isDestroyed()) win.destroy();
+      log.info(
+        `login window closed: ${id} ->`,
+        result.ok ? `ok (cookies = ${result.cookieCount ?? 0})` : result.cancelled ? 'cancelled' : 'failed',
+      );
       resolve(result);
     }
 
