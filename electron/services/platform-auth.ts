@@ -11,6 +11,8 @@ interface PlatformAuthSpec {
   domains: string[];
   /** 登录成功判定 cookie（任一存在即视为已登录） */
   authCookies: string[];
+  /** 登录窗尺寸（弹窗型登录页用量体小窗，缺省 1024×720） */
+  winSize?: { width: number; height: number };
 }
 
 /** 平台登录（FR-11-2 绑定）：弹出平台官网登录页，登录成功后抓取 cookie */
@@ -28,10 +30,12 @@ const PLATFORM_AUTH: Record<PlatformId, PlatformAuthSpec> = {
     authCookies: ['SESSDATA'],
   },
   huya: {
+    // 虎牙无独立登录页：此 URL 即首页登录弹窗的 iframe 内容页，小窗加载=只显示弹窗部分
     name: '虎牙',
     loginUrl: 'https://aq.huya.com/p/udb_login.html',
     domains: ['.huya.com'],
-    authCookies: ['udb_l', 'username'],
+    authCookies: ['udb_l'],
+    winSize: { width: 420, height: 640 },
   },
 };
 
@@ -57,8 +61,9 @@ export function openPlatformLogin(id: PlatformId): Promise<PlatformLoginResult> 
   const spec = PLATFORM_AUTH[id];
   return new Promise((resolve) => {
     const win = new BrowserWindow({
-      width: 1024,
-      height: 720,
+      width: spec.winSize?.width ?? 1024,
+      height: spec.winSize?.height ?? 720,
+      useContentSize: true,
       title: `${spec.name}登录`,
       autoHideMenuBar: true,
     });
