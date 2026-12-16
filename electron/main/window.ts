@@ -14,7 +14,7 @@ import { windowStateStore } from '../services/store';
 export class WindowManager {
   private static mainWindow: BrowserWindow | null = null;
   private static playerWindows = new Map<string, BrowserWindow>();
-  /** 自绘最大化状态（透明窗 BrowserWindow.maximize() 不可用，改 setBounds 实现） */
+  /** 最大化状态缓存（saved=最大化前尺寸；原生 maximize 由系统还原） */
   private static maxState = new Map<number, { saved: Electron.Rectangle; maximized: boolean }>();
   /** 拖拽锚点状态（绝对坐标拖动） */
   private static dragState = new Map<
@@ -36,16 +36,24 @@ export class WindowManager {
     return this.maxState.get(win.id)?.maximized ?? false;
   }
 
-  /** 最大化 ⇄ 还原（再次触发回到最大化前的窗口大小） */
+  /**
+   * 最大化 ⇄ 还原（再次触发回到最大化前的窗口大小）。
+   * 用原生 maximize/unmaximize：Win11 DWM 仅对真正最大化的窗口撤除圆角
+   * （setBounds 铺满工作区不算最大化，圆角会残留）；unmaximize 自动回原尺寸。
+   */
   static toggleMaximize(win: BrowserWindow): boolean {
     const state = this.maxState.get(win.id) ?? { saved: win.getBounds(), maximized: false };
-    if (state.maximized) {
-      win.setBounds(state.saved);
+    const maximized = win.isMaximized() || state.maximized;
+    if (maximized) {
+      if (win.isMaximized()) {
+        win.unmaximize();
+      } else {
+        win.setBounds(state.saved); // 状态失配兜底（如外部 snap 后还原）
+      }
       state.maximized = false;
     } else {
       state.saved = win.getBounds();
-      const display = screen.getDisplayMatching(state.saved);
-      win.setBounds(display.workArea);
+      win.maximize();
       state.maximized = true;
     }
     this.maxState.set(win.id, state);
