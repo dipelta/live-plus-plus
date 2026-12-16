@@ -36,14 +36,28 @@ const PLATFORM_AUTH: Record<PlatformId, PlatformAuthSpec> = {
     // 该页是纯 iframe 子页：加载后向父页报到（_loginPageOnload），等父页 postMessage 下发
     // {origin:"udbSdkWeb", opt, fnName} 才初始化 SDK 并渲染表单——独立加载没有父页会永远空白，
     // 故页面加载后自补这条父页消息（embedDom 隐藏自带关闭按钮，窗口即弹窗本体）。
+    // opt 必须带 loginCallback（真实首页 cfg：l.huya.com udbport2 huyaCallback）：登录成功后
+    // 弹窗页若无此字段只往父页 postMessage(_loginSuccess) 然后干等（独立加载=无任何反应）；
+    // 有此字段则自行跳转 callback&loginTime=..&sign=.. 完成 cookie 交换，被轮询捕获自动关窗。
     name: '虎牙',
     loginUrl: 'https://aq.huya.com/p/udb_login.html',
     domains: ['.huya.com'],
     authCookies: ['udb_l'],
     // 弹窗内容天然尺寸（页面自带 _setLayerStyle 口径 712×410）
     winSize: { width: 712, height: 410 },
-    initJs:
-      'window.postMessage(JSON.stringify({origin:"udbSdkWeb",opt:{embedDom:true},fnName:"login"}),"*")',
+    initJs: [
+      // JS 异常转发到 console（接主进程诊断日志）
+      "window.addEventListener('error',function(e){console.error('[huya-login-err]',e.message,e.filename,e.lineno)})",
+      `window.postMessage(JSON.stringify({origin:"udbSdkWeb",fnName:"login",opt:${JSON.stringify({
+        embedDom: true,
+        loginCallback: 'https://l.huya.com/udb_web/udbport2.php?m=HuyaLogin&do=huyaCallback',
+        loginAuthCallback: 'https://l.huya.com/udb_web/udbport2.php?m=HuyaLogin&do=thirdCallback',
+        logoutCallback: 'https://l.huya.com/udb_web/udbport2.php?m=HuyaLogin&do=huyaLogout',
+        pageUrl: 'https://www.huya.com/',
+        pageReferrerUrl: 'https://www.huya.com/',
+        version: '2.0',
+      })}}),"*")`,
+    ].join(';'),
   },
 };
 
@@ -130,7 +144,8 @@ export function openPlatformLogin(id: PlatformId): Promise<PlatformLoginResult> 
     const poll = setInterval(() => void check(), 1000);
     win.on('closed', () => finish({ ok: false, cancelled: true }));
     win.webContents.on('did-finish-load', () => {
-      if (spec.initJs) {
+      // 仅在登录页本体执行 initJs（登录成功后会跳转 callback 交换页，不重放）
+      if (spec.initJs && win.webContents.getURL().split('?')[0] === spec.loginUrl.split('?')[0]) {
         void win.webContents.executeJavaScript(spec.initJs).catch((err) => {
           log.warn(`[login-win ${id}] initJs failed`, err);
         });
