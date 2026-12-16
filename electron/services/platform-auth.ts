@@ -39,10 +39,11 @@ const PLATFORM_AUTH: Record<PlatformId, PlatformAuthSpec> = {
     // opt 必须带 loginCallback（真实首页 cfg：l.huya.com udbport2 huyaCallback）：登录成功后
     // 弹窗页若无此字段只往父页 postMessage(_loginSuccess) 然后干等（独立加载=无任何反应）；
     // 有此字段则自行跳转 callback&loginTime=..&sign=.. 完成 cookie 交换，被轮询捕获自动关窗。
+    // 判定 cookie 放宽为多候选（交换端种的不止一个，逐个实测确认）：udb_l/udb_wession/udb_uid/username。
     name: '虎牙',
     loginUrl: 'https://aq.huya.com/p/udb_login.html',
     domains: ['.huya.com'],
-    authCookies: ['udb_l'],
+    authCookies: ['udb_l', 'udb_wession', 'udb_uid', 'username'],
     // 弹窗内容天然尺寸（页面自带 _setLayerStyle 口径 712×410）
     winSize: { width: 712, height: 410 },
     initJs: [
@@ -128,13 +129,13 @@ export function openPlatformLogin(id: PlatformId): Promise<PlatformLoginResult> 
         const scoped = cookies.filter((c) =>
           spec.domains.some((d) => inDomain(c.domain ?? '', d)),
         );
-        const authed = spec.authCookies.some((name) =>
+        const authed = spec.authCookies.find((name) =>
           scoped.some((c) => c.name === name && c.value),
         );
         if (!authed) return;
         const cookieStr = scoped.map((c) => `${c.name}=${c.value}`).join('; ');
         platformAuthStore.set(id, cookieStr);
-        log.info('platform auth captured:', id, 'cookies =', scoped.length);
+        log.info('platform auth captured:', id, 'hit =', authed, ', cookies =', scoped.length);
         finish({ ok: true, cookieCount: scoped.length });
       } catch (err) {
         log.error('platform auth poll failed', err);
@@ -143,12 +144,25 @@ export function openPlatformLogin(id: PlatformId): Promise<PlatformLoginResult> 
 
     const poll = setInterval(() => void check(), 1000);
     win.on('closed', () => finish({ ok: false, cancelled: true }));
-    win.webContents.on('did-finish-load', () => {
+    win.webContents.on('did-finish-load', async () => {
+      const url = win.webContents.getURL().split('?')[0];
       // 仅在登录页本体执行 initJs（登录成功后会跳转 callback 交换页，不重放）
-      if (spec.initJs && win.webContents.getURL().split('?')[0] === spec.loginUrl.split('?')[0]) {
+      if (spec.initJs && url === spec.loginUrl.split('?')[0]) {
         void win.webContents.executeJavaScript(spec.initJs).catch((err) => {
           log.warn(`[login-win ${id}] initJs failed`, err);
         });
+        return;
+      }
+      // 交换页等导航后：dump cookie 名单取证（判定不中时据此校准 authCookies）
+      try {
+        const cookies = await session.defaultSession.cookies.get({});
+        const names = cookies
+          .filter((c) => spec.domains.some((d) => inDomain(c.domain ?? '', d)))
+          .map((c) => `${c.name}@${c.domain}`)
+          .join(', ');
+        log.info(`[login-win ${id}] cookies after nav ${url}:`, names);
+      } catch (err) {
+        log.warn(`[login-win ${id}] cookie dump failed`, err);
       }
     });
     void win.loadURL(spec.loginUrl);
